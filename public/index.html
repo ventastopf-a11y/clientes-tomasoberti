@@ -72,6 +72,19 @@ main { padding-block: 18px 60px; display: grid; gap: 18px; }
 .bar { height: 6px; border-radius: 3px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--accent); }
 
+.resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.res { display: grid; gap: 2px; padding: 12px 14px; border-radius: var(--r); border: 1px solid var(--line); background: var(--surface); text-decoration: none; color: var(--fg); }
+.res b { font-family: var(--f-display); font-size: 26px; line-height: 1.1; }
+.res span { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+.res.bad { border-left: 4px solid var(--bad); } .res.bad b { color: var(--bad); }
+.res.warn { border-left: 4px solid var(--warn); } .res.warn b { color: var(--warn); }
+.res.info { border-left: 4px solid var(--info); } .res.ok { border-left: 4px solid var(--ok); }
+.res:hover { border-color: var(--muted); }
+.sec { display: grid; gap: 10px; margin-top: 22px; scroll-margin-top: 120px; }
+.sec-h { display: flex; gap: 12px; align-items: flex-start; padding-bottom: 6px; border-bottom: 2px solid var(--line); }
+.sec-n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--fg); color: var(--surface); font-family: var(--f-display); font-weight: 800; font-size: 14px; }
+.sec-h h2 { font-size: 19px; font-weight: 800; }
+.sec-h p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 14px; align-items: start; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); min-width: 0; }
 .card-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
@@ -462,15 +475,37 @@ function renderHoy() {
   const topRow = d => `<li><div class="main">${nm(d)}<span class="sub">${esc(d.why.slice(0, 3).join(' · '))}</span></div><div class="side">${pill(d.vel, d.vel === 'Rápida' ? 'ok' : d.vel === 'Media' ? 'info' : '')}${waLink(d.c)}</div></li>`;
   const ingBody = ingN.length ? `<ul class="rows">${ingN.map(x => `<li><div class="main"><b>${esc(x.g.producto)}</b><span class="sub">Ingresó el ${fd(x.g.fecha)}</span></div><div class="side">${pill(`${x.n} por avisar`, 'ok')}<button class="btn sm" data-tab="ingresos">Avisar</button></div></li>`).join('')}</ul>` : `<div class="empty">Sin ingresos en las últimas 3 semanas. Cargá uno con <b>+ Ingreso</b> y la lista de a quién avisar se arma sola.</div>`;
 
-  $('#tab-dyn').innerHTML = respaldoAviso() + kpis() + `<div class="grid2" style="margin-top:14px">` +
-    card('Seguimientos', 'Vencidos, hoy y próximos 3 días', list(seg, segRow, 'No hay seguimientos agendados para estos días.', 10, 'seg'), seg.length) +
-    card('Mínimo en curso', `Deben sumar ${money(S.cfg.minimo)} en ${S.cfg.ventana} días`, list(min, minRow, 'Nadie tiene un mínimo abierto.', 10, 'min'), min.length) +
-    card('Avisar ingresos', 'A quién le interesa lo que llegó', ingBody, ingN.reduce((s, x) => s + x.n, 0)) +
-    card('Les toca comprar', 'Según cada cuánto compra cada uno', list(repo, repoRow, 'Ningún cliente tiene la reposición cerca.', 10, 'repo'), repo.length) +
-    card('Recontactar', `Frecuentes c/${S.cfg.rcFrec} d · activos c/${S.cfg.rcAct} d · en riesgo c/${S.cfg.rcRiesgo} d · perdidos c/${S.cfg.rcPerd} d`, list(rec, d => `<li><div class="main">${nm(d)}<span class="sub">Último contacto o compra hace ${d.recon.dias} días${d.c.etapa ? ' · ' + esc(d.c.etapa) : ''}</span></div><div class="side">${estadoPill(d)}${waLink(d.c)}</div></li>`, 'Nadie para recontactar hoy.', 10, 'recon'), rec.length) +
-    (pend.length ? card('Pedidos pendientes', 'Armados y sin cerrar', list(pend, pendRow, ''), pend.length) : '') +
-    card('Para recontactar primero', 'En riesgo y perdidos con más chance de volver', list(top, topRow, 'No hay clientes en riesgo ni perdidos.') + `<div class="more"><button class="btn sm" data-tab="recuperar">Ver todos en Recontactar</button></div>`, null) +
-    `</div>`;
+  // Recontactar agrupado por estado, para ver de un vistazo a quién y por qué
+  const recBody = rec.length ? ESTADOS.filter(e => rec.some(d => d.estado === e)).map(e => {
+    const L = rec.filter(d => d.estado === e), key = 'recon-' + e, all5 = S.expanded && S.expanded[key];
+    const cada = { 'Frecuente': S.cfg.rcFrec, 'Activo': S.cfg.rcAct, 'En riesgo': S.cfg.rcRiesgo, 'Perdido': S.cfg.rcPerd }[e];
+    return `<div class="grp">${esc(e)} · ${L.length} · cada ${cada} días</div><ul class="rows">${(all5 ? L : L.slice(0, 5)).map(d => `<li><div class="main">${nm(d)}<span class="sub">Último contacto o compra hace ${d.recon.dias} días${d.c.etapa ? ' · ' + esc(d.c.etapa) : ''}</span></div><div class="side">${estadoPill(d)}${waLink(d.c)}</div></li>`).join('')}</ul>${L.length > 5 ? `<div class="more"><button class="btn sm ghost" data-act="expand" data-key="${key}">${all5 ? 'Ver menos' : `Ver los ${L.length}`}</button></div>` : ''}`;
+  }).join('') : `<div class="empty">Nadie para recontactar hoy.</div>`;
+
+  const segUrg = seg.filter(d => d.al.some(a => a.k === 'seg' && a.cls !== 'info'));
+  const nIng = ingN.reduce((s, x) => s + x.n, 0);
+  const urgente = [
+    seg.length ? card('Seguimientos', 'Vencidos, de hoy y de los próximos 3 días', list(seg, segRow, '', 10, 'seg'), seg.length) : '',
+    min.length ? card('Mínimo en curso', `Tienen que sumar ${money(S.cfg.minimo)} en ${S.cfg.ventana} días`, list(min, minRow, '', 10, 'min'), min.length) : '',
+    pend.length ? card('Pedidos pendientes', 'Armados y sin cerrar', list(pend, pendRow, ''), pend.length) : '',
+  ].filter(Boolean);
+  const sec = (id, n, titulo, sub, body) => `<section class="sec" id="${id}"><div class="sec-h"><span class="sec-n">${n}</span><div><h2>${titulo}</h2><p>${sub}</p></div></div>${body}</section>`;
+  const res = (href, v, l, cls) => `<a class="res ${cls}" href="#${href}" data-scroll="${href}"><b class="num">${v}</b><span>${l}</span></a>`;
+
+  $('#tab-dyn').innerHTML = respaldoAviso()
+    + `<nav class="resumen" aria-label="Resumen del día">
+        ${res('hoy-urgente', segUrg.length + min.length + pend.length, 'Urgente', segUrg.length + min.length + pend.length ? 'bad' : 'ok')}
+        ${res('hoy-contactar', rec.length + repo.length, 'Para contactar', rec.length + repo.length ? 'warn' : 'ok')}
+        ${res('hoy-contactar', nIng, 'Avisos de ingresos', nIng ? 'info' : '')}
+        ${res('hoy-metas', `${A.filter(d => d.recup && inPeriod(d.recup.f)).length}/${S.cfg.metaRecup}`, 'Recuperados', '')}
+      </nav>`
+    + sec('hoy-urgente', 1, 'Urgente', 'Lo que no puede esperar: seguimientos vencidos o de hoy, mínimos por vencer y pedidos sin cerrar.',
+        urgente.length ? `<div class="grid2">${urgente.join('')}</div>` : `<div class="card"><div class="empty">Nada urgente hoy.</div></div>`)
+    + sec('hoy-contactar', 2, 'Para contactar', 'A quién escribirle hoy: por su estado, porque le toca reponer o porque llegó algo que usa.',
+        `<div class="grid2">${card('Recontactar', 'Según el estado de cada cliente', recBody, rec.length)}<div style="display:grid;gap:14px">${card('Les toca comprar', 'Según cada cuánto compra cada uno', list(repo, repoRow, 'Ningún cliente tiene la reposición cerca.', 8, 'repo'), repo.length)}${card('Avisar ingresos', 'A quién le interesa lo que llegó', ingBody, nIng)}</div></div>`)
+    + sec('hoy-recuperar', 3, 'Para recuperar', 'En riesgo y perdidos con más chance de volver a comprar.',
+        card('Para recontactar primero', '', list(top, topRow, 'No hay clientes en riesgo ni perdidos.') + `<div class="more"><button class="btn sm" data-tab="recuperar">Ver todos en Recontactar</button></div>`, null))
+    + sec('hoy-metas', 4, 'Metas del período', `Del ${fd(S.cfg.desde)} al ${fd(S.cfg.hasta)}.`, kpis());
 }
 
 // ---------- pestaña Clientes ----------
@@ -1405,6 +1440,8 @@ async function copy(text) {
 }
 
 document.addEventListener('click', async e => {
+  const sc = e.target.closest('[data-scroll]');
+  if (sc) { e.preventDefault(); const el = document.getElementById(sc.dataset.scroll); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   const tabBtn = e.target.closest('[data-tab]');
   if (tabBtn) { setTab(tabBtn.dataset.tab); return; }
   const open = e.target.closest('[data-open]');
