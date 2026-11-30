@@ -185,7 +185,7 @@ details.card[open] > summary h2::after { content: " –"; }
     <button data-tab="clientes" aria-selected="false">Clientes</button>
     <button data-tab="cuentas" aria-selected="false">Cuentas corrientes</button>
     <button data-tab="movimientos" aria-selected="false">Movimientos</button>
-    <button data-tab="recuperar" aria-selected="false">Recuperar</button>
+    <button data-tab="recuperar" aria-selected="false">Recontactar</button>
     <button data-tab="ingresos" aria-selected="false">Ingresos</button>
     <button data-tab="resultados" aria-selected="false">Resultados</button>
     <button data-tab="ajustes" aria-selected="false">Ajustes</button>
@@ -262,7 +262,7 @@ const TPL = [
 // ---------- estado ----------
 const S = { clientes: new Map(), ingresos: [], movs: [], cfg: { ...DEF }, cfgVer: false, loaded: { c: false, i: false, m: false },
   cc: { q: '', ver: 'todos', sort: 'saldo' }, mv: { q: '', tipo: '', desde: '', hasta: '', viejos: false }, tab: 'hoy', open: null, dirty: false, tpl: null,
-  f: { q: '', camp: '', estado: '', pago: '', zona: '', alerta: '', sort: 'atencion' }, rec: { vel: '', camp: '' } };
+  f: { q: '', camp: '', estado: '', pago: '', zona: '', alerta: '', sort: 'atencion' }, rec: { vel: '', est: '' } };
 const D = new Map();
 let db = null;
 
@@ -373,9 +373,8 @@ function derive(id, c) {
   if (recon) al.push({ k: 'recon', cls: estado === 'Perdido' ? 'bad' : estado === 'En riesgo' ? 'warn' : 'info', t: `Recontactar (${estado.toLowerCase()}, hace ${diasToque} d)`, w: 62 });
   const atencion = al.reduce((m, a) => Math.max(m, a.w), 0);
 
-  // prioridad para recuperar
-  const recent = diasMay != null && diasMay <= cfg.activo;
-  const pool = !recent && (dias != null || c.volverMay);
+  // pestaña Recontactar: clientes en riesgo y perdidos (y los que pasaron a minorista sin compras cargadas)
+  const pool = ['En riesgo', 'Perdido'].includes(estado) || (c.volverMay && dias == null);
   let score = 0; const why = [];
   if (pool) {
     const dd = diasMay;
@@ -470,7 +469,7 @@ function renderHoy() {
     card('Les toca comprar', 'Según cada cuánto compra cada uno', list(repo, repoRow, 'Ningún cliente tiene la reposición cerca.', 10, 'repo'), repo.length) +
     card('Recontactar', `Frecuentes c/${S.cfg.rcFrec} d · activos c/${S.cfg.rcAct} d · en riesgo c/${S.cfg.rcRiesgo} d · perdidos c/${S.cfg.rcPerd} d`, list(rec, d => `<li><div class="main">${nm(d)}<span class="sub">Último contacto o compra hace ${d.recon.dias} días${d.c.etapa ? ' · ' + esc(d.c.etapa) : ''}</span></div><div class="side">${estadoPill(d)}${waLink(d.c)}</div></li>`, 'Nadie para recontactar hoy.', 10, 'recon'), rec.length) +
     (pend.length ? card('Pedidos pendientes', 'Armados y sin cerrar', list(pend, pendRow, ''), pend.length) : '') +
-    card('Para recuperar primero', 'Los que vuelven más rápido', list(top, topRow, 'No hay clientes para recuperar.') + `<div class="more"><button class="btn sm" data-tab="recuperar">Ver el ranking completo</button></div>`, null) +
+    card('Para recontactar primero', 'En riesgo y perdidos con más chance de volver', list(top, topRow, 'No hay clientes en riesgo ni perdidos.') + `<div class="more"><button class="btn sm" data-tab="recuperar">Ver todos en Recontactar</button></div>`, null) +
     `</div>`;
 }
 
@@ -530,15 +529,15 @@ function renderClientes() {
 // ---------- pestaña Recuperar ----------
 function renderRecuperarStatic() {
   const r = S.rec;
-  $('#tab-static').innerHTML = `<div class="filters"><span class="seg" role="group" aria-label="Velocidad">${[['', 'Todos'], ['Rápida', 'Rápida'], ['Media', 'Media'], ['Lenta', 'Lenta']].map(([v, t]) => `<button data-act="rec-vel" data-v="${v}" aria-pressed="${r.vel === v}">${t}</button>`).join('')}</span>
+  $('#tab-static').innerHTML = `<div class="filters"><span class="seg" role="group" aria-label="Estado">${[['', 'En riesgo y perdidos'], ['En riesgo', 'En riesgo'], ['Perdido', 'Perdidos']].map(([v, t]) => `<button data-act="rec-est" data-v="${v}" aria-pressed="${r.est === v}">${t}</button>`).join('')}</span><span class="seg" role="group" aria-label="Velocidad">${[['', 'Todos'], ['Rápida', 'Rápida'], ['Media', 'Media'], ['Lenta', 'Lenta']].map(([v, t]) => `<button data-act="rec-vel" data-v="${v}" aria-pressed="${r.vel === v}">${t}</button>`).join('')}</span>
     <span class="sub">El puntaje suma: hace cuánto dejó de comprar, si respondió, cuántos pedidos hizo, su ticket, si llegó algo que usa y si tiene teléfono.</span></div>`;
 }
 function renderRecuperar() {
   const r = S.rec;
-  const A = all().filter(d => d.pool && (!r.vel || d.vel === r.vel) && true).sort((a, b) => b.score - a.score);
+  const A = all().filter(d => d.pool && (!r.vel || d.vel === r.vel) && (!r.est || d.estado === r.est)).sort((a, b) => b.score - a.score);
   const row = d => `<li><div class="main">${nm(d)}<span class="sub">${esc(d.estado)} · ${esc(d.c.etapa || 'Sin etapa')} · última mayorista ${d.lastMay ? fd(d.lastMay.f) : '—'} · ticket ${money(d.ticket)}${d.c.marcas ? ' · ' + esc(d.c.marcas) : ''}</span><span class="chips">${d.why.map(w => pill(w)).join('')}</span></div>
-    <div class="side"><span class="score"><span class="bar"><i style="width:${d.score}%"></i></span><b>${d.score}</b></span>${pill(d.vel, d.vel === 'Rápida' ? 'ok' : d.vel === 'Media' ? 'info' : '')}${waLink(d.c)}</div></li>`;
-  $('#tab-dyn').innerHTML = card('Ranking para recuperar', 'De mayor a menor chance de volver rápido', list(A, row, 'Ningún cliente para recuperar con este filtro.', 40, 'recall'), A.length);
+    <div class="side">${estadoPill(d)}${d.recon ? pill('Le toca hoy', 'warn') : ''}<span class="score"><span class="bar"><i style="width:${d.score}%"></i></span><b>${d.score}</b></span>${pill(d.vel, d.vel === 'Rápida' ? 'ok' : d.vel === 'Media' ? 'info' : '')}${waLink(d.c)}</div></li>`;
+  $('#tab-dyn').innerHTML = card('Para recontactar', 'Clientes en riesgo y perdidos, de mayor a menor chance de volver a comprar', list(A, row, 'Ningún cliente en riesgo o perdido con este filtro.', 40, 'recall'), A.length);
 }
 
 // ---------- pestaña Ingresos ----------
@@ -1437,6 +1436,7 @@ document.addEventListener('click', async e => {
   }
   else if (act === 'nuevo-ingreso') { setTab('ingresos'); setTimeout(() => { const el = $('#i-prod'); if (el) el.focus(); }, 0); }
   else if (act === 'expand') { S.expanded = S.expanded || {}; S.expanded[a.dataset.key] = !S.expanded[a.dataset.key]; renderDyn(); }
+  else if (act === 'rec-est') { S.rec.est = a.dataset.v; renderRecuperarStatic(); renderRecuperar(); }
   else if (act === 'rec-vel') { S.rec.vel = a.dataset.v; renderRecuperarStatic(); renderRecuperar(); }
   else if (act === 'copy-text') copy(a.dataset.text);
   else if (act === 'copy-msg') copy($('#tpl-txt').textContent);
