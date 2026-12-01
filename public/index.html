@@ -515,12 +515,15 @@ function renderClientesStatic() {
   $('#tab-static').innerHTML = `<div class="filters">
     <input type="search" id="f-q" list="dl-todos" autocomplete="off" placeholder="Buscar por nombre, marca, nota o teléfono" value="${esc(f.q)}">
     <select id="f-estado" aria-label="Estado"><option value="">Todos los estados</option>${ESTADOS.map(v => `<option${v === f.estado ? ' selected' : ''}>${v}</option>`).join('')}</select>
-    <select id="f-alerta" aria-label="Alerta"><option value="">Con o sin alerta</option>${[['any', 'Con alguna alerta'], ['seg', 'Seguimiento'], ['min', 'Mínimo en curso'], ['repo', 'Reposición'], ['ing', 'Ingreso para avisar'], ['pend', 'Pedido pendiente'], ['recon', 'Recontactar']].map(([v, t]) => `<option value="${v}"${v === f.alerta ? ' selected' : ''}>${t}</option>`).join('')}</select>
+    <select id="f-alerta" aria-label="Alerta"><option value="">Con o sin alerta</option>${[['any', 'Con alguna alerta'], ['min', 'Mínimo en curso'], ['repo', 'Reposición'], ['ing', 'Ingreso para avisar'], ['pend', 'Pedido pendiente'], ['recon', 'Recontactar']].map(([v, t]) => `<option value="${v}"${v === f.alerta ? ' selected' : ''}>${t}</option>`).join('')}</select>
     <select id="f-pago" aria-label="Pago"><option value="">Todas las formas de pago</option>${PAGO.slice(1).map(v => `<option${v === f.pago ? ' selected' : ''}>${v}</option>`).join('')}<option value="__none"${f.pago === '__none' ? ' selected' : ''}>Pago sin cargar</option></select>
     <select id="f-zona" aria-label="Zona"><option value="">Todas las zonas</option>${zonas.filter(Boolean).map(v => `<option${v === f.zona ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>
     <select id="f-sort" aria-label="Orden">${[['atencion', 'Orden: atención'], ['nombre', 'Orden: nombre'], ['dias', 'Orden: días sin comprar'], ['ticket', 'Orden: ticket'], ['prox', 'Orden: próxima compra'], ['total', 'Orden: compras 12 meses']].map(([v, t]) => `<option value="${v}"${v === f.sort ? ' selected' : ''}>${t}</option>`).join('')}</select>
   </div>`;
 }
+// en Clientes no se muestran los seguimientos: esos se ven en Hoy
+const CLI_ALERTAS = ['min', 'repo', 'ing', 'pend', 'recon'];
+const atencionCli = d => d.al.reduce((m, a) => (CLI_ALERTAS.includes(a.k) ? Math.max(m, a.w) : m), 0);
 function filtered() {
   const f = S.f, q = norm(f.q);
   let A = all().filter(d => {
@@ -528,7 +531,7 @@ function filtered() {
     if (f.estado && d.estado !== f.estado) return false;
     if (f.pago === '__none' ? c.pago : (f.pago && c.pago !== f.pago)) return false;
     if (f.zona && c.zona !== f.zona) return false;
-    if (f.alerta === 'any' ? !d.al.length : (f.alerta && !d.al.some(a => a.k === f.alerta))) return false;
+    if (f.alerta === 'any' ? !d.al.some(a => a.k !== 'seg') : (f.alerta && !d.al.some(a => a.k === f.alerta))) return false;
     if (q && !norm([c.nombre, c.apodo, c.marcas, c.espera, c.datos, c.notas, c.tel, c.facturar].join(' ')).includes(q)) return false;
     return true;
   });
@@ -538,7 +541,7 @@ function filtered() {
     : s === 'ticket' ? (a, b) => (b.ticket || 0) - (a.ticket || 0)
     : s === 'prox' ? (a, b) => nn(a.diasProx) - nn(b.diasProx)
     : s === 'total' ? (a, b) => b.total12 - a.total12
-    : (a, b) => b.atencion - a.atencion || nn(a.dias) - nn(b.dias));
+    : (a, b) => atencionCli(b) - atencionCli(a) || nn(a.dias) - nn(b.dias));
   return A;
 }
 function renderClientes() {
@@ -555,7 +558,7 @@ function renderClientes() {
     <td class="n">${d.prox ? fd(d.prox) : '—'}</td>
     <td>${esc(c.descuento || '—')}${c.aplicaEn && c.aplicaEn !== 'General' ? `<div class="sub">${esc(c.aplicaEn)}</div>` : ''}</td>
     <td>${c.pago ? esc(c.pago) : '<span class="muted">—</span>'}</td>
-    <td>${alertChips(d)}</td></tr>`; }).join('');
+    <td>${alertChips(d, CLI_ALERTAS)}</td></tr>`; }).join('');
   $('#tab-dyn').innerHTML = `<section class="card"><div class="card-h"><h2>Clientes<span class="count">${A.length} de ${S.clientes.size}</span></h2><span class="hint">Tocá un cliente para ver su ficha, cargar compras y contactos</span></div>
     <div class="tbl-wrap"><table><thead><tr><th>Cliente</th><th>Etapa</th><th>Estado</th><th style="text-align:right">Días</th><th style="text-align:right">Últ. compra</th><th style="text-align:right">Ticket</th><th style="text-align:right">Cada</th><th style="text-align:right">Próx. compra</th><th>Dto.</th><th>Pago</th><th>Alertas</th></tr></thead>
     <tbody>${rows || `<tr><td colspan="11" class="empty">Ningún cliente coincide con estos filtros.</td></tr>`}</tbody></table></div></section>`;
