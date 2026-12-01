@@ -47,6 +47,41 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .brand h1 { font-size: 19px; font-weight: 800; }
 .brand p { margin: 0; font-size: 12px; color: var(--muted); }
 .top-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.kb { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(250px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 8px; align-items: start; }
+.kb-col { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; min-width: 0; display: grid; transition: box-shadow .15s; }
+.kb-col.over { box-shadow: 0 0 0 2px var(--kc) inset; }
+.kb-h { display: grid; gap: 1px; padding: 10px 12px; border-top: 4px solid var(--kc); border-radius: 10px 10px 0 0; background: var(--kbg); }
+.kb-h b { font-family: var(--f-display); font-size: 15px; color: #16202c; }
+.kb-h span { font-size: 12px; color: #5b6676; }
+.kb-list { display: grid; gap: 8px; padding: 8px; max-height: calc(100vh - 290px); overflow-y: auto; }
+.kb-card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 11px; display: grid; gap: 6px; cursor: grab; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+.kb-card:hover { border-color: var(--muted); }
+.kb-card.drag { opacity: .5; }
+.kb-name { font-weight: 700; font-size: 13.5px; line-height: 1.25; }
+.kb-monto { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.kb-accion { font-size: 12px; color: var(--muted); }
+.kb-foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; flex-wrap: wrap; }
+.kb-acts { display: flex; gap: 6px; align-items: center; }
+.kb-mover { font-size: 11.5px; padding: 2px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); max-width: 92px; }
+.kb-venc { color: var(--bad); font-weight: 600; }
+.kb-hoy { color: var(--info); font-weight: 600; }
+.kb-empty { font-size: 12px; color: var(--muted); text-align: center; padding: 18px 6px; border: 1px dashed var(--line); border-radius: 8px; }
+.kb-chip { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px 10px; font-size: 12.5px; cursor: pointer; }
+.kb-chip.on { border-color: var(--accent); background: var(--accent-soft); }
+.kb-dot { min-width: 20px; height: 20px; border-radius: 10px; display: inline-grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; padding: 0 5px; }
+.kb-dot.info { background: var(--info); } .kb-dot.bad { background: var(--bad); } .kb-dot.warn { background: var(--warn); }
+.tabs .ico { width: 17px; height: 17px; flex: none; }
+.tabs .side-brand { display: none; }
+@media (min-width: 1000px) {
+  body { padding-left: 212px; }
+  #tabs { position: fixed; z-index: 25; left: 0; top: 0; bottom: 0; width: 212px; max-width: none; margin: 0; padding: 14px 10px 16px; display: flex; flex-direction: column; gap: 2px; background: var(--surface); border-right: 1px solid var(--line); overflow-y: auto; }
+  #tabs .side-brand { display: flex; align-items: center; gap: 9px; padding: 4px 8px 16px; font-family: var(--f-display); font-weight: 800; font-size: 15px; }
+  #tabs button { display: flex; align-items: center; gap: 10px; border: 0; border-radius: 8px; padding: 9px 12px; text-align: left; }
+  #tabs button:hover { background: var(--surface-2); color: var(--fg); }
+  #tabs button[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); border: 0; }
+  .top-in { padding-block: 12px; }
+  .kb-list { max-height: calc(100vh - 230px); }
+}
 .tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
 .tabs button { border: 0; background: none; padding: 8px 12px 10px; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; }
 .tabs button[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
@@ -194,14 +229,16 @@ details.card[open] > summary h2::after { content: " –"; }
     </div>
   </div>
   <nav class="wrap tabs" id="tabs" role="tablist">
-    <button data-tab="hoy" aria-selected="true">Hoy <span class="cnt" id="cnt-hoy" hidden></span></button>
-    <button data-tab="clientes" aria-selected="false">Clientes</button>
-    <button data-tab="cuentas" aria-selected="false">Cuentas corrientes</button>
-    <button data-tab="movimientos" aria-selected="false">Movimientos</button>
-    <button data-tab="recuperar" aria-selected="false">Recontactar</button>
-    <button data-tab="ingresos" aria-selected="false">Ingresos</button>
-    <button data-tab="resultados" aria-selected="false">Resultados</button>
-    <button data-tab="ajustes" aria-selected="false">Ajustes</button>
+    <div class="side-brand"><span class="mark">TO</span>Cartera Mayorista</div>
+    <button data-tab="hoy" aria-selected="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Hoy <span class="cnt" id="cnt-hoy" hidden></span></span></button>
+    <button data-tab="embudo" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="4" height="8" rx="1"/></svg><span>Embudo</span></button>
+    <button data-tab="clientes" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M21 21v-2a4 4 0 0 0-3-3.85M16 3.15a4 4 0 0 1 0 7.7"/></svg><span>Clientes</span></button>
+    <button data-tab="recuperar" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg><span>Recontactar</span></button>
+    <button data-tab="cuentas" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg><span>Cuentas corrientes</span></button>
+    <button data-tab="movimientos" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v18M3 7l4-4 4 4M17 21V3M21 17l-4 4-4-4"/></svg><span>Movimientos</span></button>
+    <button data-tab="ingresos" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg><span>Ingresos</span></button>
+    <button data-tab="resultados" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg><span>Resultados</span></button>
+    <button data-tab="ajustes" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Ajustes</span></button>
   </nav>
 </header>
 <div id="banner" class="wrap" hidden><div class="banner" id="banner-t"></div></div>
@@ -275,7 +312,7 @@ const TPL = [
 // ---------- estado ----------
 const S = { clientes: new Map(), ingresos: [], movs: [], cfg: { ...DEF }, cfgVer: false, loaded: { c: false, i: false, m: false },
   cc: { q: '', ver: 'todos', sort: 'saldo' }, mv: { q: '', tipo: '', desde: '', hasta: '', viejos: false }, tab: 'hoy', open: null, dirty: false, tpl: null,
-  f: { q: '', camp: '', estado: '', pago: '', zona: '', alerta: '', sort: 'atencion' }, rec: { vel: '', est: '' } };
+  f: { q: '', camp: '', estado: '', pago: '', zona: '', alerta: '', sort: 'atencion' }, rec: { vel: '', est: '' }, kb: { q: '', estado: '', zona: '', chip: '' } };
 const D = new Map();
 let db = null;
 
@@ -1141,6 +1178,79 @@ function modalBorrarCompra(cid, i) {
     <div class="form-actions"><button type="button" class="btn" data-act="close-modal">Cancelar</button><button class="btn danger">Borrar compra</button></div></form>`);
 }
 
+// ---------- pestaña Embudo (tablero por etapa, estilo CRM) ----------
+// Cada cliente es una tarjeta en la columna de su etapa; se mueve arrastrándola (o con "Mover a…" en el celular).
+const KB_COLS = [
+  { k: 'Sin contactar', c: '#7c5cc4', bg: '#f1ecfb' },
+  { k: 'Contactado', c: '#c98a00', bg: '#fbf3df' },
+  { k: 'Interesado', c: '#2f6fd6', bg: '#e6eefb' },
+  { k: 'Compró', c: '#1b7343', bg: '#e2f2e8' },
+  { k: 'Inactivo', c: '#7b8594', bg: '#eef0f3' },
+];
+const kbEtapa = c => (KB_COLS.some(x => x.k === c.etapa) ? c.etapa : 'Sin contactar');
+const kbVencido = d => d.c.fechaProx && d.c.fechaProx < HOY;
+const kbHoy = d => d.c.fechaProx === HOY;
+const kbSinAccion = d => !d.c.fechaProx && d.c.etapa !== 'Inactivo';
+const MARCA_CLS = ['info', 'ok', 'warn', 'sleep'];
+function renderEmbudoStatic() {
+  const k = S.kb, A = all();
+  const chip = (v, t, n, cls) => `<button class="kb-chip${k.chip === v ? ' on' : ''}" data-act="kb-chip" data-v="${v}"><span class="kb-dot ${cls}">${n}</span>${t}</button>`;
+  $('#tab-static').innerHTML = `<div class="filters">
+    <input type="search" id="kb-q" list="dl-todos" autocomplete="off" placeholder="Buscar cliente, marca o nota" value="${esc(k.q)}">
+    <select id="kb-estado" aria-label="Estado"><option value="">Todos los estados</option>${ESTADOS.map(v => `<option${v === k.estado ? ' selected' : ''}>${v}</option>`).join('')}</select>
+    <select id="kb-zona" aria-label="Zona"><option value="">Todas las zonas</option>${[...new Set(A.map(d => d.c.zona).filter(Boolean))].sort().map(v => `<option${v === k.zona ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>
+  </div>
+  <div class="filters" style="margin-top:8px">
+    ${chip('hoy', 'Seguimiento hoy', A.filter(kbHoy).length, 'info')}
+    ${chip('venc', 'Vencidos', A.filter(kbVencido).length, 'bad')}
+    ${chip('sin', 'Sin próxima acción', A.filter(kbSinAccion).length, 'warn')}
+    ${k.chip ? '<button class="btn sm ghost" data-act="kb-chip" data-v="">Quitar filtro</button>' : ''}
+  </div>`;
+}
+function kbCard(d) {
+  const c = d.c;
+  const marcas = String(c.marcas || '').split(',').map(x => x.trim()).filter(Boolean).slice(0, 2);
+  const prox = c.fechaProx ? `<span class="${kbVencido(d) ? 'kb-venc' : kbHoy(d) ? 'kb-hoy' : ''}">${kbVencido(d) ? 'Vencido · ' : kbHoy(d) ? 'Hoy · ' : ''}${fd(c.fechaProx)}</span>` : '<span class="muted">Sin próxima acción</span>';
+  const monto = c.pendiente ? `Pedido pendiente` : d.ticket ? `Ticket ${money(d.ticket)}` : 'Sin compras';
+  return `<article class="kb-card" draggable="true" data-open="${esc(d.id)}" data-cid="${esc(d.id)}">
+    <div class="kb-name">${esc(c.nombre)}</div>
+    <div class="chips">${estadoPill(d)}${marcas.map((m, i) => pill(m, MARCA_CLS[i % MARCA_CLS.length])).join('')}</div>
+    <div class="kb-monto">${monto}${d.last ? ` <span class="muted">· últ. ${fd(d.last.f)}</span>` : ''}</div>
+    ${c.proxAccion ? `<div class="kb-accion">${esc(c.proxAccion)}</div>` : ''}
+    <div class="kb-foot">${prox}<span class="kb-acts">${waLink(c)}<select class="kb-mover" data-cid="${esc(d.id)}" aria-label="Mover a otra etapa"><option value="">Mover…</option>${KB_COLS.filter(x => x.k !== kbEtapa(c)).map(x => `<option>${x.k}</option>`).join('')}</select></span></div>
+  </article>`;
+}
+function renderEmbudo() {
+  const k = S.kb, q = norm(k.q);
+  const A = all().filter(d => (!k.estado || d.estado === k.estado) && (!k.zona || d.c.zona === k.zona)
+    && (!q || norm([d.c.nombre, d.c.marcas, d.c.espera, d.c.notas, d.c.proxAccion].join(' ')).includes(q))
+    && (!k.chip || (k.chip === 'hoy' ? kbHoy(d) : k.chip === 'venc' ? kbVencido(d) : kbSinAccion(d))));
+  const orden = (a, b) => (kbVencido(b) - kbVencido(a)) || (kbHoy(b) - kbHoy(a)) || String(a.c.fechaProx || '9').localeCompare(String(b.c.fechaProx || '9')) || b.score - a.score;
+  $('#tab-dyn').innerHTML = `<div class="kb">${KB_COLS.map(col => {
+    const L = A.filter(d => kbEtapa(d.c) === col.k).sort(orden);
+    const key = 'kb-' + col.k, todo = S.expanded && S.expanded[key], vis = todo ? L : L.slice(0, 25);
+    const pot = L.reduce((s, d) => s + (d.ticket || 0), 0);
+    return `<section class="kb-col" data-etapa="${esc(col.k)}" style="--kc:${col.c};--kbg:${col.bg}">
+      <header class="kb-h"><b>${esc(col.k)}</b><span>${L.length} ${L.length === 1 ? 'cliente' : 'clientes'}</span><span class="mono">${money(pot)} <small>ticket</small></span></header>
+      <div class="kb-list">${vis.map(kbCard).join('') || '<div class="kb-empty">Arrastrá un cliente acá</div>'}
+      ${L.length > 25 ? `<button class="btn sm ghost" data-act="expand" data-key="${esc(key)}">${todo ? 'Ver menos' : `Ver los ${L.length}`}</button>` : ''}</div>
+    </section>`;
+  }).join('')}</div>`;
+}
+async function kbMover(cid, etapa) {
+  const c = S.clientes.get(cid); if (!c || !etapa) return;
+  const antes = kbEtapa(c);
+  if (antes === etapa && c.etapa === etapa) return;
+  const data = { etapa, contactos: [...(c.contactos || []), { f: HOY, n: `Etapa: ${antes} → ${etapa}` }] };
+  if (etapa !== 'Sin contactar' && !c.primerContacto) data.primerContacto = HOY;
+  await write(() => cref(cid).update(data), `${c.nombre}: ${etapa}`);
+}
+let kbDrag = null;
+document.addEventListener('dragstart', e => { const card = e.target.closest && e.target.closest('.kb-card'); if (!card) return; kbDrag = card.dataset.cid; card.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', kbDrag); } catch { /* algunos navegadores no lo permiten */ } });
+document.addEventListener('dragend', e => { const card = e.target.closest && e.target.closest('.kb-card'); if (card) card.classList.remove('drag'); document.querySelectorAll('.kb-col.over').forEach(x => x.classList.remove('over')); });
+document.addEventListener('dragover', e => { const col = e.target.closest && e.target.closest('.kb-col'); if (!col || !kbDrag) return; e.preventDefault(); document.querySelectorAll('.kb-col.over').forEach(x => x !== col && x.classList.remove('over')); col.classList.add('over'); });
+document.addEventListener('drop', e => { const col = e.target.closest && e.target.closest('.kb-col'); if (!col || !kbDrag) return; e.preventDefault(); col.classList.remove('over'); const cid = kbDrag; kbDrag = null; kbMover(cid, col.dataset.etapa); });
+
 // ---------- ficha del cliente ----------
 function suggestTpl(d) {
   if (d.minimo && d.minimo.estado === 'abierto') return 'min';
@@ -1426,6 +1536,8 @@ document.addEventListener('change', e => {
   if (t.name === 'tipo' && t.closest('form[data-form="mov"]')) { const w = $('#mv-compra'); if (w) w.hidden = t.value !== 'Deuda'; return; }
   if (t.id === 'vac-desde') { S.vacDesde = t.value || '2026-11-26'; renderDyn(); return; }
   if (t.id === 'doc-in') { const f = t.files && t.files[0]; t.value = ''; if (f && S.open) processDoc(f, S.open); return; }
+  if (t.classList && t.classList.contains('kb-mover')) { const v = t.value; t.value = ''; kbMover(t.dataset.cid, v); return; }
+  if (t.id === 'kb-estado' || t.id === 'kb-zona') { S.kb[t.id.slice(3)] = t.value; renderEmbudo(); return; }
   if (t.id === 'mv-viejos') { S.mv.viejos = t.checked; renderDyn(); return; }
   const ccmap = { 'cc-sort': ['cc', 'sort'], 'mv-tipo': ['mv', 'tipo'], 'mv-desde': ['mv', 'desde'], 'mv-hasta': ['mv', 'hasta'] };
   if (ccmap[t.id]) { const [k, f] = ccmap[t.id]; S[k][f] = t.value; renderDyn(); return; }
@@ -1434,7 +1546,7 @@ document.addEventListener('change', e => {
 });
 let qT;
 let ccT;
-document.addEventListener('input', e => { const k = { 'cc-q': 'cc', 'mv-q': 'mv' }[e.target.id]; if (k) { clearTimeout(ccT); ccT = setTimeout(() => { S[k].q = e.target.value; renderDyn(); }, 150); } });
+document.addEventListener('input', e => { if (e.target.id === 'kb-q') { clearTimeout(ccT); ccT = setTimeout(() => { S.kb.q = e.target.value; renderEmbudo(); }, 150); return; } const k = { 'cc-q': 'cc', 'mv-q': 'mv' }[e.target.id]; if (k) { clearTimeout(ccT); ccT = setTimeout(() => { S[k].q = e.target.value; renderDyn(); }, 150); } });
 document.addEventListener('input', e => { if (e.target.id === 'f-q') { clearTimeout(qT); qT = setTimeout(() => { S.f.q = e.target.value; renderClientes(); }, 150); } });
 
 async function copy(text) {
@@ -1448,7 +1560,7 @@ document.addEventListener('click', async e => {
   const tabBtn = e.target.closest('[data-tab]');
   if (tabBtn) { setTab(tabBtn.dataset.tab); return; }
   const open = e.target.closest('[data-open]');
-  if (open && !e.target.closest('a, [data-act]')) { openDrawer(open.dataset.open); return; }
+  if (open && !e.target.closest('a, [data-act], select')) { openDrawer(open.dataset.open); return; }
   const a = e.target.closest('[data-act]'); if (!a) return;
   const act = a.dataset.act;
   if (act === 'close') closeDrawer();
@@ -1476,6 +1588,7 @@ document.addEventListener('click', async e => {
   }
   else if (act === 'nuevo-ingreso') { setTab('ingresos'); setTimeout(() => { const el = $('#i-prod'); if (el) el.focus(); }, 0); }
   else if (act === 'expand') { S.expanded = S.expanded || {}; S.expanded[a.dataset.key] = !S.expanded[a.dataset.key]; renderDyn(); }
+  else if (act === 'kb-chip') { S.kb.chip = a.dataset.v; renderEmbudoStatic(); renderEmbudo(); }
   else if (act === 'rec-est') { S.rec.est = a.dataset.v; renderRecuperarStatic(); renderRecuperar(); }
   else if (act === 'rec-vel') { S.rec.vel = a.dataset.v; renderRecuperarStatic(); renderRecuperar(); }
   else if (act === 'copy-text') copy(a.dataset.text);
@@ -1544,6 +1657,7 @@ function setTab(t) {
 function renderStatic() {
   $('#tab-static').innerHTML = '';
   if (S.tab === 'clientes') renderClientesStatic();
+  else if (S.tab === 'embudo') renderEmbudoStatic();
   else if (S.tab === 'recuperar') renderRecuperarStatic();
   else if (S.tab === 'ingresos') renderIngresosStatic();
   else if (S.tab === 'cuentas') renderCCStatic();
@@ -1553,6 +1667,7 @@ function renderDyn() {
   if (!S.loaded.c) return;
   if (S.tab === 'hoy') renderHoy();
   else if (S.tab === 'clientes') renderClientes();
+  else if (S.tab === 'embudo') renderEmbudo();
   else if (S.tab === 'recuperar') renderRecuperar();
   else if (S.tab === 'ingresos') renderIngresos();
   else if (S.tab === 'cuentas') renderCC();
@@ -1587,7 +1702,7 @@ function banner(t) { $('#banner').hidden = !t; $('#banner-t').textContent = t ||
 
 $('#hoy-lbl').textContent = 'Tomás Oberti Supplies · ' + TODAY.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
 const initial = location.hash.slice(1);
-if (['hoy', 'clientes', 'cuentas', 'movimientos', 'recuperar', 'ingresos', 'resultados', 'ajustes'].includes(initial)) S.tab = initial;
+if (['hoy', 'embudo', 'clientes', 'cuentas', 'movimientos', 'recuperar', 'ingresos', 'resultados', 'ajustes'].includes(initial)) S.tab = initial;
 for (const b of document.querySelectorAll('#tabs [data-tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === S.tab));
 renderStatic();
 
