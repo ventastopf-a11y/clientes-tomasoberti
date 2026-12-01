@@ -519,7 +519,7 @@ function renderHoy() {
   const cnt = $('#cnt-hoy'); cnt.hidden = !urg; cnt.textContent = urg;
 
   const faltaMin = A.filter(d => d.minimo && d.minimo.estado === 'abierto').reduce((s, d) => s + d.minimo.falta, 0);
-  const acciones = d => `${waLink(d.c)}<button class="btn sm" data-act="copy-sug" data-cid="${esc(d.id)}" title="Copia el mensaje sugerido para este cliente">Copiar mensaje</button>`;
+  const acciones = d => `${d.c.pendiente ? `<button class="btn sm" data-act="pend-ok" data-cid="${esc(d.id)}" title="Ya compró: quita el pedido pendiente">Pedido cerrado</button>` : ''}${waLink(d.c)}<button class="btn sm" data-act="copy-sug" data-cid="${esc(d.id)}" title="Copia el mensaje sugerido para este cliente">Copiar mensaje</button>`;
   const ventaRow = x => { const d = x.d, det = x.m.find(y => y.det); return `<li><div class="main">${nm(d)}<span class="sub">${estadoPillTxt(d)}${d.ticket ? ` · ticket ${money(d.ticket)}` : ''}${d.c.marcas ? ' · ' + esc(d.c.marcas) : ''}</span>${det ? `<span class="sub">${esc(det.det)}</span>` : ''}<span class="chips">${x.m.map(y => pill(y.t, y.cls)).join('')}</span></div><div class="side">${acciones(d)}</div></li>`; };
   const recRow = d => `<li><div class="main">${nm(d)}<span class="sub">Último contacto o compra hace ${d.recon.dias} días${d.lastMay ? ` · última mayorista ${fd(d.lastMay.f)}` : ''}${d.ticket ? ` · ticket ${money(d.ticket)}` : ''}</span>${d.pool && d.why.length ? `<span class="chips">${d.why.slice(0, 3).map(w => pill(w)).join('')}</span>` : ''}</div><div class="side">${estadoPill(d)}${d.vel ? pill('Chance ' + d.vel.toLowerCase(), d.vel === 'Rápida' ? 'ok' : d.vel === 'Media' ? 'info' : '') : ''}${acciones(d)}</div></li>`;
   const cuenta = e => recAll.filter(d => d.estado === e).length;
@@ -999,6 +999,7 @@ function modalDocReview() {
     ${items.map((x, i) => `<tr><td><input type="checkbox" name="it${i}" checked aria-label="Incluir"></td><td>${esc(x.descripcion)}${x.codigo ? `<div class="sub">${esc(x.codigo)}</div>` : ''}</td><td>${esc(x.marca || '')}</td><td class="n">${esc(num(x.cantidad) ?? '')}</td><td class="n">${money2(num(x.subtotal))}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">No encontré artículos en el comprobante.</td></tr>'}
     </tbody></table></div>
     <p class="sub full" style="margin:0">${items.length} artículos · suman ${money2(items.reduce((s, x) => s + (num(x.subtotal) || 0), 0))}</p>
+    ${c.pendiente ? `<label class="chk full"><input type="checkbox" name="cierra" checked> Cierra el pedido pendiente (${esc(c.pendiente)})</label>` : ''}
     ${!puedeMov() ? '' : chkACuenta(!!c.cc, `Registrar también como venta a cuenta (suma al saldo de la cuenta corriente${c.cc ? '' : ' y pasa el cliente a cuenta corriente'})`)}
     <div class="form-actions"><button type="button" class="btn" data-act="close-modal">Cancelar</button><button class="btn primary">Guardar compra</button></div></form>`);
 }
@@ -1294,7 +1295,7 @@ function renderDrawer() {
     <div><span>Cómo compra</span><b>${esc(c.comoCompra || '—')}</b></div>
   </div>
   ${minBox}
-  ${c.pendiente ? `<div class="alertbox warn"><b>Pedido pendiente</b><span>${esc(c.pendiente)}</span></div>` : ''}
+  ${c.pendiente ? `<div class="alertbox warn" style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><span><b>Pedido pendiente</b> · ${esc(c.pendiente)}</span><button class="btn sm" data-act="pend-ok" data-cid="${esc(d.id)}">Ya compró: cerrar pedido</button></div>` : ''}
   ${c.espera || c.marcas || c.datos ? `<div class="card card-b" style="display:grid;gap:6px;font-size:13px">${c.marcas ? `<div><span class="muted">Usa:</span> ${esc(c.marcas)}</div>` : ''}${c.espera ? `<div><span class="muted">Le interesa / espera:</span> <b>${esc(c.espera)}</b></div>` : ''}${c.datos ? `<div><span class="muted">Para venderle:</span> ${esc(c.datos)}</div>` : ''}${c.facturar ? `<div><span class="muted">Facturar a:</span> ${esc(c.facturar)}</div>` : ''}</div>` : ''}
 
   ${drawerCC(d)}
@@ -1387,6 +1388,7 @@ function modalCompra() {
     <label class="f">Monto ($)<input type="number" name="m" min="0" required></label>
     <label class="f">Tipo<select name="t">${TIPOS}</select></label>
     <label class="f full">Detalle (opcional)<input name="n"></label>
+    <label class="chk full"><input type="checkbox" name="cierra" checked> Si el cliente tenía un pedido pendiente, darlo por cerrado</label>
     <div class="form-actions"><button type="button" class="btn" data-act="close-modal">Cancelar</button><button class="btn primary">Guardar compra</button></div></form>`);
 }
 
@@ -1448,7 +1450,7 @@ document.addEventListener('submit', async e => {
       const entry = [...S.clientes.entries()].find(([, c]) => norm(c.nombre) === norm(o.cliente));
       if (!entry) { toast('No encontré ese cliente. Elegilo de la lista o crealo con + Cliente.', true); return; }
       const [id, c] = entry;
-      if (await write(() => cref(id).update(addCompraData(c, { f: o.f, m: Number(o.m), t: o.t, n: o.n })), 'Compra guardada')) { closeModal(); openDrawer(id); }
+      if (await write(() => cref(id).update(addCompraData(c, { f: o.f, m: Number(o.m), t: o.t, n: o.n }, o.cierra && !!c.pendiente)), 'Compra guardada')) { closeModal(); openDrawer(id); }
     } else if (kind === 'compra-edit' && S.editCompra) {
       const { cid, i, orig } = S.editCompra, c = S.clientes.get(cid);
       const compras = (c.compras || []).slice();
@@ -1485,7 +1487,7 @@ document.addEventListener('submit', async e => {
         .filter(Boolean);
       const p = { f: o.f, m: Number(o.m), t: o.t, n: o.n, comp: o.comp, items, doc: asset ? asset.id : null, docNombre: file };
       if (o.aCuenta && puedeMov()) { const movId = await guardarMovDeCompra(cid, p); if (!movId) return; p.mov = movId; }
-      const data = addCompraData(c, p);
+      const data = addCompraData(c, p, o.cierra);
       if (o.aCuenta && !c.cc) data.cc = true;
       if (await write(() => cref(cid).update(data), o.aCuenta ? 'Compra y venta a cuenta guardadas' : 'Compra guardada')) { S.docDraft = null; closeModal(); S.dirty = false; }
     } else if (kind === 'mov') {
@@ -1581,6 +1583,12 @@ document.addEventListener('click', async e => {
   else if (act === 'nuevo-ingreso') { setTab('ingresos'); setTimeout(() => { const el = $('#i-prod'); if (el) el.focus(); }, 0); }
   else if (act === 'expand') { S.expanded = S.expanded || {}; S.expanded[a.dataset.key] = !S.expanded[a.dataset.key]; renderDyn(); }
   else if (act === 'kb-chip') { S.kb.chip = a.dataset.v; renderEmbudoStatic(); renderEmbudo(); }
+  else if (act === 'pend-ok') {
+    const c = S.clientes.get(a.dataset.cid); if (!c) return;
+    a.disabled = true;
+    const data = { pendiente: '', contactos: [...(c.contactos || []), { f: HOY, n: 'Pedido cerrado: ' + c.pendiente }] };
+    if (!await write(() => cref(a.dataset.cid).update(data), 'Pedido cerrado')) a.disabled = false;
+  }
   else if (act === 'hoy-est') { S.hoyEst = a.dataset.v; renderHoy(); }
   else if (act === 'copy-sug') { const d = D.get(a.dataset.cid); if (d) copy(fillTpl(suggestTpl(d), d)); }
   else if (act === 'copy-text') copy(a.dataset.text);
