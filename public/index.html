@@ -47,6 +47,24 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .brand h1 { font-size: 19px; font-weight: 800; }
 .brand p { margin: 0; font-size: 12px; color: var(--muted); }
 .top-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.kb-tabs { display: grid; grid-template-columns: repeat(6, minmax(130px, 1fr)); gap: 8px; overflow-x: auto; margin-bottom: 12px; }
+.kb-tab { text-align: left; border: 1px solid var(--line); border-top: 4px solid var(--kc); background: var(--surface); border-radius: 8px; padding: 8px 12px; cursor: pointer; display: grid; gap: 1px; }
+.kb-tab b { font-family: var(--f-display); font-size: 14.5px; }
+.kb-tab span { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.kb-tab.on { background: var(--accent-soft); border-color: var(--accent); border-top-color: var(--kc); }
+.kb-table { font-size: 13px; }
+.kb-table td, .kb-table th { padding: 6px 10px; vertical-align: middle; }
+.kb-table th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+.kb-table th.r { text-align: right; }
+.kb-table td .sub { font-size: 11.5px; line-height: 1.25; }
+.kb-table .pill { font-size: 11px; padding: 1px 7px; }
+.kb-marcas { max-width: 230px; }
+.kb-prox { max-width: 220px; }
+.kb-btns { white-space: nowrap; text-align: right; }
+.kb-btns > * + * { margin-left: 4px; }
+.kb-etapa-sel { min-width: 124px; border: 1px solid var(--line); border-left: 4px solid var(--kc); border-radius: 6px; padding: 3px 6px; font-size: 12.5px; background: var(--surface); }
+.kb-pager { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-top: 1px solid var(--line); }
+.kb-pager select { font-size: 12.5px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
 .kb { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(250px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 8px; align-items: start; }
 .kb-col { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; min-width: 0; display: grid; transition: box-shadow .15s; }
 .kb-col.over { box-shadow: 0 0 0 2px var(--kc) inset; }
@@ -80,6 +98,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   #tabs button:hover { background: var(--surface-2); color: var(--fg); }
   #tabs button[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); border: 0; }
   .top-in { padding-block: 12px; }
+  .top .brand .mark { display: none; }
   .kb-list { max-height: calc(100vh - 230px); }
 }
 .tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
@@ -223,6 +242,24 @@ details.card[open] > summary h2::after { content: " –"; }
 .ing-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: baseline; }
 .grp { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; padding: 10px 14px 4px; }
 @media (max-width: 560px) { .rows li { grid-template-columns: 1fr; } .rows .side { justify-content: flex-start; } .kpi .val { font-size: 22px; } }
+/* Embudo: tablero compacto */
+.kb { grid-auto-columns: minmax(220px, 1fr); gap: 10px; }
+.kb-col { background: var(--surface); border-top: 3px solid var(--kc); }
+.kb-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 10px 12px 6px; border-top: 0; background: none; border-radius: 0; }
+.kb-h div { display: grid; gap: 1px; }
+.kb-h b { font-family: var(--f-display); font-size: 15px; color: var(--fg); }
+.kb-h span { font-size: 12px; color: var(--muted); }
+.kb-list { max-height: none; overflow: visible; gap: 6px; padding: 4px 8px 10px; }
+.kb-card { padding: 8px 10px; gap: 3px; background: var(--surface-2); box-shadow: none; }
+.kb-name { font-size: 13px; }
+.kb-l { font-size: 12.5px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.kb-card .pill { font-size: 11px; padding: 1px 7px; }
+.kb-venc, .kb-hoy { font-size: 12px; }
+.kb-mas { border: 1px dashed var(--line); background: none; border-radius: 8px; padding: 8px; color: var(--accent); font-weight: 600; font-size: 12.5px; cursor: pointer; }
+.kb-mas:hover { border-color: var(--accent); }
+.kb-chip { gap: 6px; padding: 7px 12px; font-weight: 600; }
+.kb-n { font-variant-numeric: tabular-nums; }
+.kb-n.bad { color: var(--bad); } .kb-n.info { color: var(--info); } .kb-n.warn { color: var(--warn); }
 @media (prefers-reduced-motion: no-preference) { .drawer { animation: slide .18s ease-out; } @keyframes slide { from { transform: translateX(24px); opacity: .6; } } }
 </style>
 
@@ -319,7 +356,7 @@ const TPL = [
 // ---------- estado ----------
 const S = { clientes: new Map(), ingresos: [], movs: [], cfg: { ...DEF }, cfgVer: false, loaded: { c: false, i: false, m: false },
   cc: { q: '', ver: 'todos', sort: 'saldo' }, mv: { q: '', tipo: '', desde: '', hasta: '', viejos: false }, tab: 'hoy', open: null, dirty: false, tpl: null,
-  f: { q: '', camp: '', estado: '', pago: '', zona: '', alerta: '', sort: 'atencion' }, rec: { vel: '', est: '' }, kb: { q: '', estado: '', zona: '', chip: '' } };
+  f: { q: '', camp: '', estado: '', pago: '', zona: '', alerta: '', sort: 'atencion' }, rec: { vel: '', est: '' }, kb: { q: '', estado: '', zona: '', chip: '', etapa: '', sort: 'prox', dir: 1, page: 0, size: 20, vista: 'tablero', orden: 'prioridad', mostrar: 6 } };
 const D = new Map();
 let db = null;
 
@@ -1185,50 +1222,105 @@ const kbVencido = d => d.c.fechaProx && d.c.fechaProx < HOY;
 const kbHoy = d => d.c.fechaProx === HOY;
 const kbSinAccion = d => !d.c.fechaProx && d.c.etapa !== 'Inactivo';
 const MARCA_CLS = ['info', 'ok', 'warn', 'sleep'];
+// último movimiento: lo más reciente entre la última compra y el último contacto
+const kbUlt = d => {
+  const comp = d.last ? d.last.f : '', cont = (d.contactos.at(-1) || {}).f || '';
+  return comp >= cont ? (comp ? { f: comp, t: 'Compra' } : null) : { f: cont, t: 'Contacto' };
+};
+const KB_SORT = {
+  cliente: d => norm(d.c.nombre),
+  etapa: d => KB_COLS.findIndex(x => x.k === kbEtapa(d.c)),
+  salud: d => ESTADOS.indexOf(d.estado),
+  marcas: d => norm(d.c.marcas) || '~',
+  ticket: d => d.ticket || 0,
+  ult: d => (kbUlt(d) || {}).f || '',
+  prox: d => d.c.fechaProx || '9999',
+};
+function renderEmbudoLista() {
+  const k = S.kb, q = norm(k.q);
+  const base = all().filter(d => (!k.estado || d.estado === k.estado) && (!k.zona || d.c.zona === k.zona)
+    && (!q || norm([d.c.nombre, d.c.marcas, d.c.espera, d.c.notas, d.c.proxAccion].join(' ')).includes(q))
+    && (!k.chip || (k.chip === 'hoy' ? kbHoy(d) : k.chip === 'venc' ? kbVencido(d) : kbSinAccion(d))));
+  const tab = (v, t, L, col) => `<button class="kb-tab${k.etapa === v ? ' on' : ''}" data-act="kb-etapa" data-v="${esc(v)}" style="--kc:${col}"><b>${esc(t)}</b><span>${L.length} · ${money(L.reduce((s, d) => s + (d.ticket || 0), 0))}</span></button>`;
+  const tabs = tab('', 'Todas', base, 'var(--fg)') + KB_COLS.map(c => tab(c.k, c.k, base.filter(d => kbEtapa(d.c) === c.k), c.c)).join('');
+  const L = base.filter(d => !k.etapa || kbEtapa(d.c) === k.etapa);
+  const key = KB_SORT[k.sort] || KB_SORT.prox, dir = k.dir || 1;
+  L.sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * dir || String(a.c.nombre).localeCompare(String(b.c.nombre)); });
+  const size = k.size || 20, pages = Math.max(1, Math.ceil(L.length / size)), page = Math.min(k.page || 0, pages - 1);
+  const vis = L.slice(page * size, page * size + size);
+  const th = (id, t, right) => `<th class="sortable${right ? ' r' : ''}" data-act="kb-sort" data-k="${id}" aria-sort="${k.sort === id ? (dir > 0 ? 'ascending' : 'descending') : 'none'}">${t}${k.sort === id ? (dir > 0 ? ' ▲' : ' ▼') : ''}</th>`;
+  const row = d => {
+    const c = d.c, col = KB_COLS.find(x => x.k === kbEtapa(c)), u = kbUlt(d);
+    const marcas = String(c.marcas || '').split(',').map(x => x.trim()).filter(Boolean);
+    const prox = c.fechaProx ? `<span class="${kbVencido(d) ? 'kb-venc' : kbHoy(d) ? 'kb-hoy' : ''}">${kbVencido(d) ? 'Vencido ' : kbHoy(d) ? 'Hoy ' : ''}${fd(c.fechaProx)}</span>` : '<span class="muted">—</span>';
+    return `<tr class="click" data-open="${esc(d.id)}">
+      <td><b>${esc(c.nombre)}</b>${c.zona ? `<div class="sub">${esc(c.zona)}</div>` : ''}</td>
+      <td><select class="kb-mover kb-etapa-sel" data-cid="${esc(d.id)}" style="--kc:${col.c}" aria-label="Etapa">${KB_COLS.map(x => `<option${x.k === col.k ? ' selected' : ''}>${x.k}</option>`).join('')}</select></td>
+      <td>${estadoPill(d)}</td>
+      <td class="kb-marcas" title="${esc(c.marcas || '')}">${marcas.slice(0, 3).map((m, i) => pill(m, MARCA_CLS[i % MARCA_CLS.length])).join('')}${marcas.length > 3 ? `<span class="muted"> +${marcas.length - 3}</span>` : ''}</td>
+      <td class="n">${c.pendiente ? pill('Pedido pendiente', 'bad') : money(d.ticket)}</td>
+      <td class="n">${u ? `${fd(u.f)}<div class="sub">${u.t}</div>` : '—'}</td>
+      <td class="kb-prox">${prox}${c.proxAccion ? `<div class="sub">${esc(c.proxAccion)}</div>` : ''}</td>
+      <td class="kb-btns">${waLink(c)}<button class="btn sm" data-act="copy-sug" data-cid="${esc(d.id)}" title="Copiar el mensaje sugerido">Mensaje</button></td></tr>`;
+  };
+  $('#tab-dyn').innerHTML = `<nav class="kb-tabs" aria-label="Etapas">${tabs}</nav>
+    <section class="card"><div class="tbl-wrap"><table class="kb-table">
+      <thead><tr>${th('cliente', 'Cliente')}${th('etapa', 'Etapa')}${th('salud', 'Salud')}${th('marcas', 'Marcas')}${th('ticket', 'Ticket', 1)}${th('ult', 'Último movimiento', 1)}${th('prox', 'Próxima acción')}<th></th></tr></thead>
+      <tbody>${vis.map(row).join('') || '<tr><td colspan="8" class="empty">Ningún cliente con estos filtros.</td></tr>'}</tbody></table></div>
+      <div class="kb-pager"><span class="sub">${L.length ? `${page * size + 1}–${Math.min(L.length, page * size + size)} de ${L.length}` : '0 clientes'}</span>
+        <span class="chips"><select id="kb-size" aria-label="Clientes por página">${[20, 50, 100].map(n => `<option value="${n}"${n === size ? ' selected' : ''}>${n} por página</option>`).join('')}</select>
+        <button class="btn sm" data-act="kb-page" data-v="${page - 1}"${page === 0 ? ' disabled' : ''}>‹ Anterior</button><span class="sub">Página ${page + 1} de ${pages}</span><button class="btn sm" data-act="kb-page" data-v="${page + 1}"${page >= pages - 1 ? ' disabled' : ''}>Siguiente ›</button></span></div>
+    </section>`;
+}
+// Embudo: tablero compacto (pocas tarjetas por columna, lo más urgente arriba) y "ver en lista" para recorrer todo.
+const moneyCorto = n => !n ? '$0' : n >= 1e6 ? '$' + (n / 1e6).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + 'M' : n >= 1e3 ? '$' + Math.round(n / 1e3) + 'k' : money(n);
+const KB_ORDEN = {
+  prioridad: (a, b) => (kbVencido(b) - kbVencido(a)) || (kbHoy(b) - kbHoy(a)) || String(a.c.fechaProx || '9').localeCompare(String(b.c.fechaProx || '9')) || b.score - a.score || (b.ticket || 0) - (a.ticket || 0),
+  ticket: (a, b) => (b.ticket || 0) - (a.ticket || 0),
+  nombre: (a, b) => String(a.c.nombre).localeCompare(String(b.c.nombre)),
+  compra: (a, b) => String((b.last || {}).f || '').localeCompare(String((a.last || {}).f || '')),
+};
+function kbFiltrados() {
+  const k = S.kb, q = norm(k.q);
+  return all().filter(d => (!k.estado || d.estado === k.estado) && (!k.zona || d.c.zona === k.zona)
+    && (!q || norm([d.c.nombre, d.c.marcas, d.c.espera, d.c.notas, d.c.proxAccion].join(' ')).includes(q))
+    && (!k.chip || (k.chip === 'hoy' ? kbHoy(d) : k.chip === 'venc' ? kbVencido(d) : kbSinAccion(d))));
+}
 function renderEmbudoStatic() {
-  const k = S.kb, A = all();
-  const chip = (v, t, n, cls) => `<button class="kb-chip${k.chip === v ? ' on' : ''}" data-act="kb-chip" data-v="${v}"><span class="kb-dot ${cls}">${n}</span>${t}</button>`;
+  const k = S.kb, A = all(), lista = k.vista === 'lista';
+  const chip = (v, t, n, cls) => `<button class="kb-chip${k.chip === v ? ' on' : ''}" data-act="kb-chip" data-v="${k.chip === v ? '' : v}"><b class="kb-n ${cls}">${n}</b>${t}</button>`;
   $('#tab-static').innerHTML = `<div class="filters">
     <input type="search" id="kb-q" list="dl-todos" autocomplete="off" placeholder="Buscar cliente, marca o nota" value="${esc(k.q)}">
-    <select id="kb-estado" aria-label="Estado"><option value="">Todos los estados</option>${ESTADOS.map(v => `<option${v === k.estado ? ' selected' : ''}>${v}</option>`).join('')}</select>
-    <select id="kb-zona" aria-label="Zona"><option value="">Todas las zonas</option>${[...new Set(A.map(d => d.c.zona).filter(Boolean))].sort().map(v => `<option${v === k.zona ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>
-  </div>
-  <div class="filters" style="margin-top:8px">
-    ${chip('hoy', 'Seguimiento hoy', A.filter(kbHoy).length, 'info')}
     ${chip('venc', 'Vencidos', A.filter(kbVencido).length, 'bad')}
+    ${chip('hoy', 'Para hoy', A.filter(kbHoy).length, 'info')}
     ${chip('sin', 'Sin próxima acción', A.filter(kbSinAccion).length, 'warn')}
-    ${k.chip ? '<button class="btn sm ghost" data-act="kb-chip" data-v="">Quitar filtro</button>' : ''}
+    ${lista ? `<select id="kb-estado" aria-label="Salud"><option value="">Toda la salud</option>${ESTADOS.map(v => `<option${v === k.estado ? ' selected' : ''}>${v}</option>`).join('')}</select>`
+      : `<select id="kb-orden" aria-label="Orden en columna">${[['prioridad', 'Orden en columna: Prioridad'], ['ticket', 'Orden en columna: Ticket'], ['compra', 'Orden en columna: Última compra'], ['nombre', 'Orden en columna: Nombre']].map(([v, t]) => `<option value="${v}"${v === k.orden ? ' selected' : ''}>${t}</option>`).join('')}</select>
+      <select id="kb-mostrar" aria-label="Tarjetas por columna">${[4, 6, 10, 20].map(n => `<option value="${n}"${n === k.mostrar ? ' selected' : ''}>Mostrar ${n} por columna</option>`).join('')}</select>`}
+    <span class="seg" role="group" aria-label="Vista"><button data-act="kb-vista" data-v="tablero" aria-pressed="${!lista}">Tablero</button><button data-act="kb-vista" data-v="lista" aria-pressed="${lista}">Lista</button></span>
   </div>`;
 }
 function kbCard(d) {
   const c = d.c;
-  const marcas = String(c.marcas || '').split(',').map(x => x.trim()).filter(Boolean).slice(0, 2);
-  const prox = c.fechaProx ? `<span class="${kbVencido(d) ? 'kb-venc' : kbHoy(d) ? 'kb-hoy' : ''}">${kbVencido(d) ? 'Vencido · ' : kbHoy(d) ? 'Hoy · ' : ''}${fd(c.fechaProx)}</span>` : '<span class="muted">Sin próxima acción</span>';
-  const monto = c.pendiente ? `Pedido pendiente` : d.ticket ? `Ticket ${money(d.ticket)}` : 'Sin compras';
-  return `<article class="kb-card" draggable="true" data-open="${esc(d.id)}" data-cid="${esc(d.id)}">
+  const linea = kbVencido(d) ? `<div class="kb-venc">Vencido · ${fd(c.fechaProx)}</div>` : kbHoy(d) ? `<div class="kb-hoy">Hoy · ${esc(c.proxAccion || 'seguimiento')}</div>` : c.fechaProx ? `<div class="muted kb-l">Próxima: ${fd(c.fechaProx)}</div>` : '';
+  return `<article class="kb-card" draggable="true" data-open="${esc(d.id)}" data-cid="${esc(d.id)}" title="${esc(c.proxAccion || '')}">
     <div class="kb-name">${esc(c.nombre)}</div>
-    <div class="chips">${estadoPill(d)}${marcas.map((m, i) => pill(m, MARCA_CLS[i % MARCA_CLS.length])).join('')}</div>
-    <div class="kb-monto">${monto}${d.last ? ` <span class="muted">· últ. ${fd(d.last.f)}</span>` : ''}</div>
-    ${c.proxAccion ? `<div class="kb-accion">${esc(c.proxAccion)}</div>` : ''}
-    <div class="kb-foot">${prox}<span class="kb-acts">${waLink(c)}<select class="kb-mover" data-cid="${esc(d.id)}" aria-label="Mover a otra etapa"><option value="">Mover…</option>${KB_COLS.filter(x => x.k !== kbEtapa(c)).map(x => `<option>${x.k}</option>`).join('')}</select></span></div>
+    <div class="kb-l">${estadoPill(d)} <b class="mono">${c.pendiente ? 'Pedido pendiente' : d.ticket ? money(d.ticket) : '<span class="muted">Sin compras</span>'}</b></div>
+    ${linea}
   </article>`;
 }
 function renderEmbudo() {
-  const k = S.kb, q = norm(k.q);
-  const A = all().filter(d => (!k.estado || d.estado === k.estado) && (!k.zona || d.c.zona === k.zona)
-    && (!q || norm([d.c.nombre, d.c.marcas, d.c.espera, d.c.notas, d.c.proxAccion].join(' ')).includes(q))
-    && (!k.chip || (k.chip === 'hoy' ? kbHoy(d) : k.chip === 'venc' ? kbVencido(d) : kbSinAccion(d))));
-  const orden = (a, b) => (kbVencido(b) - kbVencido(a)) || (kbHoy(b) - kbHoy(a)) || String(a.c.fechaProx || '9').localeCompare(String(b.c.fechaProx || '9')) || b.score - a.score;
+  if (S.kb.vista === 'lista') { renderEmbudoLista(); return; }
+  const k = S.kb, base = kbFiltrados(), n = k.mostrar || 6, orden = KB_ORDEN[k.orden] || KB_ORDEN.prioridad;
   $('#tab-dyn').innerHTML = `<div class="kb">${KB_COLS.map(col => {
-    const L = A.filter(d => kbEtapa(d.c) === col.k).sort(orden);
-    const key = 'kb-' + col.k, todo = S.expanded && S.expanded[key], vis = todo ? L : L.slice(0, 25);
-    const pot = L.reduce((s, d) => s + (d.ticket || 0), 0);
-    return `<section class="kb-col" data-etapa="${esc(col.k)}" style="--kc:${col.c};--kbg:${col.bg}">
-      <header class="kb-h"><b>${esc(col.k)}</b><span>${L.length} ${L.length === 1 ? 'cliente' : 'clientes'}</span><span class="mono">${money(pot)} <small>ticket</small></span></header>
-      <div class="kb-list">${vis.map(kbCard).join('') || '<div class="kb-empty">Arrastrá un cliente acá</div>'}
-      ${L.length > 25 ? `<button class="btn sm ghost" data-act="expand" data-key="${esc(key)}">${todo ? 'Ver menos' : `Ver los ${L.length}`}</button>` : ''}</div>
+    const L = base.filter(d => kbEtapa(d.c) === col.k).sort(orden);
+    return `<section class="kb-col" data-etapa="${esc(col.k)}" style="--kc:${col.c}">
+      <header class="kb-h"><div><b>${esc(col.k)}</b><span class="mono">${moneyCorto(L.reduce((s, d) => s + (d.ticket || 0), 0))} ticket</span></div><b class="mono">${L.length}</b></header>
+      <div class="kb-list">${L.slice(0, n).map(kbCard).join('') || '<div class="kb-empty">Arrastrá un cliente acá</div>'}
+      ${L.length > n ? `<button class="kb-mas" data-act="kb-verlista" data-v="${esc(col.k)}">+ ${L.length - n} más · ver en lista</button>` : ''}</div>
     </section>`;
-  }).join('')}</div>`;
+  }).join('')}</div>
+  <p class="sub" style="margin:10px 0 0">Arrastrá una tarjeta para moverla de etapa. Cada columna muestra lo más urgente arriba; el resto se abre en lista.</p>`;
 }
 async function kbMover(cid, etapa) {
   const c = S.clientes.get(cid); if (!c || !etapa) return;
@@ -1530,8 +1622,11 @@ document.addEventListener('change', e => {
   if (t.name === 'tipo' && t.closest('form[data-form="mov"]')) { const w = $('#mv-compra'); if (w) w.hidden = t.value !== 'Deuda'; return; }
   if (t.id === 'vac-desde') { S.vacDesde = t.value || '2026-11-26'; renderDyn(); return; }
   if (t.id === 'doc-in') { const f = t.files && t.files[0]; t.value = ''; if (f && S.open) processDoc(f, S.open); return; }
-  if (t.classList && t.classList.contains('kb-mover')) { const v = t.value; t.value = ''; kbMover(t.dataset.cid, v); return; }
-  if (t.id === 'kb-estado' || t.id === 'kb-zona') { S.kb[t.id.slice(3)] = t.value; renderEmbudo(); return; }
+  if (t.classList && t.classList.contains('kb-mover')) { kbMover(t.dataset.cid, t.value); return; }
+  if (t.id === 'kb-estado' || t.id === 'kb-zona') { S.kb[t.id.slice(3)] = t.value; S.kb.page = 0; renderEmbudo(); return; }
+  if (t.id === 'kb-orden') { S.kb.orden = t.value; renderEmbudo(); return; }
+  if (t.id === 'kb-mostrar') { S.kb.mostrar = Number(t.value) || 6; renderEmbudo(); return; }
+  if (t.id === 'kb-size') { S.kb.size = Number(t.value) || 20; S.kb.page = 0; renderEmbudo(); return; }
   if (t.id === 'mv-viejos') { S.mv.viejos = t.checked; renderDyn(); return; }
   const ccmap = { 'cc-sort': ['cc', 'sort'], 'mv-tipo': ['mv', 'tipo'], 'mv-desde': ['mv', 'desde'], 'mv-hasta': ['mv', 'hasta'] };
   if (ccmap[t.id]) { const [k, f] = ccmap[t.id]; S[k][f] = t.value; renderDyn(); return; }
@@ -1540,7 +1635,7 @@ document.addEventListener('change', e => {
 });
 let qT;
 let ccT;
-document.addEventListener('input', e => { if (e.target.id === 'kb-q') { clearTimeout(ccT); ccT = setTimeout(() => { S.kb.q = e.target.value; renderEmbudo(); }, 150); return; } const k = { 'cc-q': 'cc', 'mv-q': 'mv' }[e.target.id]; if (k) { clearTimeout(ccT); ccT = setTimeout(() => { S[k].q = e.target.value; renderDyn(); }, 150); } });
+document.addEventListener('input', e => { if (e.target.id === 'kb-q') { clearTimeout(ccT); ccT = setTimeout(() => { S.kb.q = e.target.value; S.kb.page = 0; renderEmbudo(); }, 150); return; } const k = { 'cc-q': 'cc', 'mv-q': 'mv' }[e.target.id]; if (k) { clearTimeout(ccT); ccT = setTimeout(() => { S[k].q = e.target.value; renderDyn(); }, 150); } });
 document.addEventListener('input', e => { if (e.target.id === 'f-q') { clearTimeout(qT); qT = setTimeout(() => { S.f.q = e.target.value; renderClientes(); }, 150); } });
 
 async function copy(text) {
@@ -1582,7 +1677,12 @@ document.addEventListener('click', async e => {
   }
   else if (act === 'nuevo-ingreso') { setTab('ingresos'); setTimeout(() => { const el = $('#i-prod'); if (el) el.focus(); }, 0); }
   else if (act === 'expand') { S.expanded = S.expanded || {}; S.expanded[a.dataset.key] = !S.expanded[a.dataset.key]; renderDyn(); }
-  else if (act === 'kb-chip') { S.kb.chip = a.dataset.v; renderEmbudoStatic(); renderEmbudo(); }
+  else if (act === 'kb-chip') { S.kb.chip = a.dataset.v; S.kb.page = 0; renderEmbudoStatic(); renderEmbudo(); }
+  else if (act === 'kb-vista') { S.kb.vista = a.dataset.v; S.kb.page = 0; renderEmbudoStatic(); renderEmbudo(); }
+  else if (act === 'kb-verlista') { S.kb.vista = 'lista'; S.kb.etapa = a.dataset.v; S.kb.page = 0; renderEmbudoStatic(); renderEmbudo(); window.scrollTo(0, 0); }
+  else if (act === 'kb-etapa') { S.kb.etapa = a.dataset.v; S.kb.page = 0; renderEmbudo(); }
+  else if (act === 'kb-sort') { const k = a.dataset.k; S.kb.dir = S.kb.sort === k ? -S.kb.dir : (k === 'ticket' || k === 'ult' ? -1 : 1); S.kb.sort = k; S.kb.page = 0; renderEmbudo(); }
+  else if (act === 'kb-page') { S.kb.page = Math.max(0, Number(a.dataset.v)); renderEmbudo(); window.scrollTo(0, 0); }
   else if (act === 'pend-ok') {
     const c = S.clientes.get(a.dataset.cid); if (!c) return;
     a.disabled = true;
@@ -1652,6 +1752,7 @@ function setTab(t) {
   S.tab = t;
   for (const b of document.querySelectorAll('#tabs [data-tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === t));
   if (location.hash.slice(1) !== t) { try { history.replaceState(null, '', '#' + t); } catch {} }
+  const tb = document.querySelector('#tabs [data-tab="' + t + '"] span'); const h = document.querySelector('.brand h1'); if (h) h.textContent = tb ? tb.childNodes[0].textContent.trim() : 'Cartera Mayorista';
   renderStatic(); renderDyn(); window.scrollTo(0, 0);
 }
 function renderStatic() {
@@ -1702,6 +1803,7 @@ $('#hoy-lbl').textContent = 'Tomás Oberti Supplies · ' + TODAY.toLocaleDateStr
 const initial = location.hash.slice(1);
 if (['hoy', 'embudo', 'clientes', 'cuentas', 'movimientos', 'ingresos', 'resultados', 'ajustes'].includes(initial)) S.tab = initial;
 for (const b of document.querySelectorAll('#tabs [data-tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === S.tab));
+{ const tb = document.querySelector('#tabs [data-tab="' + S.tab + '"] span'); const h = document.querySelector('.brand h1'); if (h && tb) h.textContent = tb.childNodes[0].textContent.trim(); }
 renderStatic();
 
 (async () => {
