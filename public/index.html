@@ -133,6 +133,11 @@ main { padding-block: 18px 60px; display: grid; gap: 18px; }
 .destacado b { font-family: var(--f-display); font-size: 28px; line-height: 1.1; }
 .destacado span { font-size: 12.5px; color: var(--muted); }
 .card-main { border: 2px solid var(--accent); }
+.metas { display: grid; gap: 8px; margin-bottom: 14px; }
+.metas-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.metas-h h2 { font-size: 17px; font-weight: 800; }
+.metas-h span { font-size: 12.5px; color: var(--muted); }
+.linkbtn { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; }
 .sec-bajo { opacity: .85; } .sec-bajo .sec-h h2 { font-size: 15px; } .sec-bajo .kpi .val { font-size: 20px; }
 .resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .res { display: grid; gap: 2px; padding: 12px 14px; border-radius: var(--r); border: 1px solid var(--line); background: var(--surface); text-decoration: none; color: var(--fg); }
@@ -562,6 +567,7 @@ function renderHoy() {
   const cuenta = e => recAll.filter(d => d.estado === e).length;
 
   $('#tab-dyn').innerHTML = respaldoAviso()
+    + `<section class="metas"><div class="metas-h"><h2>Metas y resultados</h2><span>Del ${fd(S.cfg.desde)} al ${fd(S.cfg.hasta)} · <button class="linkbtn" data-tab="resultados">Ver detalle</button></span></div>${kpis()}</section>`
     + `<div class="destacado">
         <div><b class="num">${venta.length}</b><span>clientes para vender hoy</span></div>
         <div><b class="num">${money(faltaMin)}</b><span>faltan para completar mínimos</span></div>
@@ -573,7 +579,7 @@ function renderHoy() {
     + `<section class="sec"><div class="sec-h"><span class="sec-n">2</span><div><h2>Recontactar</h2><p>Les toca contacto según su estado (frecuentes c/${S.cfg.rcFrec} d · activos c/${S.cfg.rcAct} d · en riesgo c/${S.cfg.rcRiesgo} d · perdidos c/${S.cfg.rcPerd} d). En riesgo y perdidos van ordenados por chance de volver a comprar.</p></div></div>
         <div class="filters"><span class="seg" role="group" aria-label="Estado">${[['', `Todos (${recAll.length})`], ...['Frecuente', 'Activo', 'En riesgo', 'Perdido'].map(e => [e, `${e === 'Perdido' ? 'Perdidos' : e === 'Frecuente' ? 'Frecuentes' : e === 'Activo' ? 'Activos' : e} (${cuenta(e)})`])].map(([v, t]) => `<button data-act="hoy-est" data-v="${v}" aria-pressed="${f === v}">${t}</button>`).join('')}</span></div>
         <section class="card">${list(rec, recRow, 'Nadie para recontactar con este filtro.', 20, 'rec-' + f)}</section></section>`
-    + `<section class="sec sec-bajo"><div class="sec-h"><div><h2>Metas del período</h2><p>Del ${fd(S.cfg.desde)} al ${fd(S.cfg.hasta)}.</p></div></div>${kpis()}</section>`;
+;
 }
 const estadoPillTxt = d => esc(d.estado);
 
