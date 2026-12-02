@@ -63,6 +63,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .kb-btns { white-space: nowrap; text-align: right; }
 .kb-btns > * + * { margin-left: 4px; }
 .kb-etapa-sel { min-width: 124px; border: 1px solid var(--line); border-left: 4px solid var(--kc); border-radius: 6px; padding: 3px 6px; font-size: 12.5px; background: var(--surface); }
+.kb-cont { display: flex; align-items: center; gap: 4px; margin-top: 3px; white-space: nowrap; }
+.kb-re { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 0 6px; line-height: 18px; font-size: 13px; color: var(--accent); cursor: pointer; }
+.kb-re:hover { border-color: var(--accent); }
 .kb-pager { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-top: 1px solid var(--line); }
 .kb-pager select { font-size: 12.5px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
 .kb { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(250px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 8px; align-items: start; }
@@ -1255,7 +1258,7 @@ const KB_SORT = {
 function modalContactado(cid) {
   const c = S.clientes.get(cid); if (!c) return;
   S.contCid = cid;
-  openModal(`<h2>Contactado</h2><p class="sub" style="margin:0">${esc(c.nombre)}${c.proxAccion ? ` · pendiente: ${esc(c.proxAccion)}${c.fechaProx ? ' (' + fd(c.fechaProx) + ')' : ''}` : ''}</p>
+  openModal(`<h2>Registrar contacto</h2><p class="sub" style="margin:0">${esc(c.nombre)}${c.proxAccion ? ` · pendiente: ${esc(c.proxAccion)}${c.fechaProx ? ' (' + fd(c.fechaProx) + ')' : ''}` : ''}</p>
     <form class="grid" data-form="contactado">
     <label class="f">Fecha<input type="date" name="f" value="${HOY}" required></label>
     <label class="f">Próximo contacto (opcional)<input type="date" name="fechaProx"></label>
@@ -1283,13 +1286,14 @@ function renderEmbudoLista() {
     const prox = c.fechaProx ? `<span class="${kbVencido(d) ? 'kb-venc' : kbHoy(d) ? 'kb-hoy' : ''}">${kbVencido(d) ? 'Vencido ' : kbHoy(d) ? 'Hoy ' : ''}${fd(c.fechaProx)}</span>` : '<span class="muted">—</span>';
     return `<tr class="click" data-open="${esc(d.id)}">
       <td><b>${esc(c.nombre)}</b>${c.zona ? `<div class="sub">${esc(c.zona)}</div>` : ''}</td>
-      <td><select class="kb-mover kb-etapa-sel" data-cid="${esc(d.id)}" style="--kc:${col.c}" aria-label="Etapa">${KB_COLS.map(x => `<option${x.k === col.k ? ' selected' : ''}>${x.k}</option>`).join('')}</select></td>
+      <td><select class="kb-mover kb-etapa-sel" data-cid="${esc(d.id)}" style="--kc:${col.c}" aria-label="Etapa">${KB_COLS.map(x => `<option${x.k === col.k ? ' selected' : ''}>${x.k}</option>`).join('')}</select>
+        <div class="sub kb-cont">${d.ultContacto ? `Contacto ${fd(d.ultContacto)}` : 'Sin contacto'}<button class="kb-re" data-act="kb-contacto" data-cid="${esc(d.id)}" title="Registrar un contacto (fecha y próximo contacto)" aria-label="Registrar contacto">↻</button></div></td>
       <td>${estadoPill(d)}</td>
       <td class="kb-marcas" title="${esc(c.marcas || '')}">${marcas.slice(0, 3).map((m, i) => pill(m, MARCA_CLS[i % MARCA_CLS.length])).join('')}${marcas.length > 3 ? `<span class="muted"> +${marcas.length - 3}</span>` : ''}</td>
       <td class="n">${c.pendiente ? pill('Pedido pendiente', 'bad') : money(d.ticket)}</td>
       <td class="n">${u ? `${fd(u.f)}<div class="sub">${u.t}</div>` : '—'}</td>
       <td class="kb-prox">${prox}${c.proxAccion ? `<div class="sub">${esc(c.proxAccion)}</div>` : ''}</td>
-      <td class="kb-btns"><button class="btn sm primary" data-act="kb-contacto" data-cid="${esc(d.id)}" title="Registrar que se lo contactó">Contactado</button>${waLink(c)}<button class="btn sm" data-act="copy-sug" data-cid="${esc(d.id)}" title="Copiar el mensaje sugerido">Mensaje</button></td></tr>`;
+      <td class="kb-btns">${waLink(c)}<button class="btn sm" data-act="copy-sug" data-cid="${esc(d.id)}" title="Copiar el mensaje sugerido">Mensaje</button></td></tr>`;
   };
   $('#tab-dyn').innerHTML = `<nav class="kb-tabs" aria-label="Etapas">${tabs}</nav>
     <section class="card"><div class="tbl-wrap"><table class="kb-table">
@@ -1354,8 +1358,10 @@ async function kbMover(cid, etapa) {
   const c = S.clientes.get(cid); if (!c || !etapa) return;
   const antes = kbEtapa(c);
   if (antes === etapa && c.etapa === etapa) return;
-  const data = { etapa, contactos: [...(c.contactos || []), { f: HOY, n: `Etapa: ${antes} → ${etapa}` }] };
+  const data = { etapa, contactos: [...(c.contactos || []), { f: HOY, n: etapa === 'Contactado' ? 'Contactado' : `Etapa: ${antes} → ${etapa}` }] };
   if (etapa !== 'Sin contactar' && !c.primerContacto) data.primerContacto = HOY;
+  // contactarlo resuelve el seguimiento que vencía hasta hoy
+  if (etapa === 'Contactado' && c.fechaProx && c.fechaProx <= HOY) { data.fechaProx = null; data.proxAccion = ''; }
   await write(() => cref(cid).update(data), `${c.nombre}: ${etapa}`);
 }
 let kbDrag = null;
