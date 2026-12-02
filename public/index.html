@@ -1252,6 +1252,18 @@ const KB_SORT = {
   ult: d => (kbUlt(d) || {}).f || '',
   prox: d => d.c.fechaProx || '9999',
 };
+function modalContactado(cid) {
+  const c = S.clientes.get(cid); if (!c) return;
+  S.contCid = cid;
+  openModal(`<h2>Contactado</h2><p class="sub" style="margin:0">${esc(c.nombre)}${c.proxAccion ? ` · pendiente: ${esc(c.proxAccion)}${c.fechaProx ? ' (' + fd(c.fechaProx) + ')' : ''}` : ''}</p>
+    <form class="grid" data-form="contactado">
+    <label class="f">Fecha<input type="date" name="f" value="${HOY}" required></label>
+    <label class="f">Próximo contacto (opcional)<input type="date" name="fechaProx"></label>
+    <label class="f full">Nota (opcional)<input name="n" placeholder="Ej.: le pasé precios, responde el lunes"></label>
+    <label class="f full">Próxima acción (opcional)<input name="proxAccion" placeholder="Ej.: volver a escribir"></label>
+    <p class="sub full" style="margin:0">${!c.etapa || c.etapa === 'Sin contactar' ? 'Pasa a la etapa Contactado. ' : ''}Si no cargás un próximo contacto, se da por resuelto el seguimiento pendiente.</p>
+    <div class="form-actions"><button type="button" class="btn" data-act="close-modal">Cancelar</button><button class="btn primary">Guardar</button></div></form>`);
+}
 function renderEmbudoLista() {
   const k = S.kb, q = norm(k.q);
   const base = all().filter(d => (!k.estado || d.estado === k.estado) && (!k.zona || d.c.zona === k.zona)
@@ -1277,7 +1289,7 @@ function renderEmbudoLista() {
       <td class="n">${c.pendiente ? pill('Pedido pendiente', 'bad') : money(d.ticket)}</td>
       <td class="n">${u ? `${fd(u.f)}<div class="sub">${u.t}</div>` : '—'}</td>
       <td class="kb-prox">${prox}${c.proxAccion ? `<div class="sub">${esc(c.proxAccion)}</div>` : ''}</td>
-      <td class="kb-btns">${waLink(c)}<button class="btn sm" data-act="copy-sug" data-cid="${esc(d.id)}" title="Copiar el mensaje sugerido">Mensaje</button></td></tr>`;
+      <td class="kb-btns"><button class="btn sm primary" data-act="kb-contacto" data-cid="${esc(d.id)}" title="Registrar que se lo contactó">Contactado</button>${waLink(c)}<button class="btn sm" data-act="copy-sug" data-cid="${esc(d.id)}" title="Copiar el mensaje sugerido">Mensaje</button></td></tr>`;
   };
   $('#tab-dyn').innerHTML = `<nav class="kb-tabs" aria-label="Etapas">${tabs}</nav>
     <section class="card"><div class="tbl-wrap"><table class="kb-table">
@@ -1400,8 +1412,7 @@ function renderDrawer() {
     <div class="chips">${estadoPill(d)}${c.etapa ? pill(c.etapa, 'info') : ''}${c.volverMay ? pill('Pasó a minorista', 'warn') : ''}${c.nuevo ? pill('Cliente nuevo', 'ok') : ''}${d.recup ? pill('Recuperado ' + fd(d.recup.f), 'ok') : ''}${c.divideMinimo ? pill('Divide el mínimo', 'warn') : ''}${c.zona ? pill(c.zona) : ''}</div></div>
     <button class="btn sm" data-act="close" aria-label="Cerrar ficha">Cerrar</button></div>
     <div class="d-actions">${waLink(c)}${c.tel ? `<button class="btn sm ghost mono" data-act="copy-text" data-text="${esc(c.tel)}" title="Copiar teléfono">${esc(c.tel)}</button>` : ''}
-      <button class="btn sm primary" data-act="fs-open" data-k="contacto">Registrar contacto</button>
-      <button class="btn sm" data-act="fs-open" data-k="compra">Registrar compra</button>
+      <button class="btn sm primary" data-act="fs-open" data-k="compra">Registrar compra</button>
       <label class="btn sm" title="Subí el PDF de Contabilium (o una foto): se leen la fecha, el total y los artículos">Cargar factura<input type="file" id="doc-in" accept="application/pdf${SAMPLE ? ',image/*' : ''}" hidden></label>
       <button class="btn sm" data-act="copy-sug" data-cid="${esc(d.id)}">Copiar mensaje</button></div>
     ${chipsAl ? `<div class="chips">${chipsAl}</div>` : ''}</div>
@@ -1419,14 +1430,6 @@ function renderDrawer() {
   </div>
 
   ${c.espera || c.marcas || c.datos || c.notas ? `<div class="card card-b d-info">${c.espera ? `<div><span class="muted">Le interesa / espera:</span> <b>${esc(c.espera)}</b></div>` : ''}${c.marcas ? `<div><span class="muted">Usa:</span> ${esc(c.marcas)}</div>` : ''}${c.datos ? `<div><span class="muted">Para venderle:</span> ${esc(c.datos)}</div>` : ''}${c.notas ? `<div><span class="muted">Notas:</span> ${esc(c.notas)}</div>` : ''}</div>` : ''}
-
-  ${sec('contacto', 'Registrar contacto', 'Queda en el historial y cuenta como recontacto', `
-    <form class="grid" data-form="contacto"><label class="f">Fecha<input type="date" name="f" value="${HOY}" required></label>
-    <label class="f">Nueva etapa<select name="etapa"><option value="">Sin cambio (${esc(c.etapa || '—')})</option>${ETAPA.slice(1).map(e => `<option>${e}</option>`).join('')}</select></label>
-    <label class="f full">Qué pasó<input name="n" placeholder="Ej.: le pasé precios de Inkplay, responde el lunes" required></label>
-    <label class="f">Próxima acción<input name="proxAccion" value="${esc(c.proxAccion || '')}" placeholder="Ej.: volver a escribir"></label>
-    <label class="f">Fecha próx. acción<input type="date" name="fechaProx" value="${esc(c.fechaProx || '')}"></label>
-    <div class="form-actions"><button class="btn primary">Guardar contacto</button></div></form>`, false)}
 
   ${sec('compra', 'Registrar compra', 'A mano; para cargar una factura usá "Cargar factura"', `
     <form class="grid" data-form="compra"><label class="f">Fecha<input type="date" name="f" value="${HOY}" required></label>
@@ -1611,6 +1614,15 @@ document.addEventListener('submit', async e => {
       const data = addCompraData(c, p, o.cierra);
       if (o.aCuenta && !c.cc) data.cc = true;
       if (await write(() => cref(cid).update(data), o.aCuenta ? 'Compra y venta a cuenta guardadas' : 'Compra guardada')) { S.docDraft = null; closeModal(); S.dirty = false; }
+    } else if (kind === 'contactado' && S.contCid) {
+      const cid = S.contCid, c = S.clientes.get(cid);
+      const data = { contactos: [...(c.contactos || []), { f: o.f, n: o.n || 'Contactado' }] };
+      if (!c.primerContacto || o.f < c.primerContacto) data.primerContacto = o.f;
+      if (!c.etapa || c.etapa === 'Sin contactar') data.etapa = 'Contactado';
+      // el contacto resuelve el seguimiento pendiente; si se cargó uno nuevo, queda ese
+      if (o.fechaProx) { data.fechaProx = o.fechaProx; data.proxAccion = o.proxAccion || c.proxAccion || ''; }
+      else if (c.fechaProx && c.fechaProx <= o.f) { data.fechaProx = null; data.proxAccion = ''; }
+      if (await write(() => cref(cid).update(data), 'Contacto registrado')) { S.contCid = null; closeModal(); }
     } else if (kind === 'mov') {
       const ent = findCliente(o.cliente);
       if (!ent) { toast('No encontré ese cliente. Elegilo de la lista.', true); return; }
@@ -1707,6 +1719,7 @@ document.addEventListener('click', async e => {
   else if (act === 'nuevo-ingreso') { setTab('ingresos'); setTimeout(() => { const el = $('#i-prod'); if (el) el.focus(); }, 0); }
   else if (act === 'expand') { S.expanded = S.expanded || {}; S.expanded[a.dataset.key] = !S.expanded[a.dataset.key]; renderDyn(); }
   else if (act === 'kb-chip') { S.kb.chip = a.dataset.v; S.kb.page = 0; renderEmbudoStatic(); renderEmbudo(); }
+  else if (act === 'kb-contacto') modalContactado(a.dataset.cid);
   else if (act === 'kb-vista') { S.kb.vista = a.dataset.v; S.kb.page = 0; renderEmbudoStatic(); renderEmbudo(); }
   else if (act === 'kb-verlista') { S.kb.vista = 'lista'; S.kb.etapa = a.dataset.v; S.kb.page = 0; renderEmbudoStatic(); renderEmbudo(); window.scrollTo(0, 0); }
   else if (act === 'kb-etapa') { S.kb.etapa = a.dataset.v; S.kb.page = 0; renderEmbudo(); }
