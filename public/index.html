@@ -135,6 +135,16 @@ main { padding-block: 18px 60px; display: grid; gap: 18px; }
 .destacado div:first-child span { color: var(--accent-ink); opacity: .85; }
 .destacado b { font-family: var(--f-display); font-size: 28px; line-height: 1.1; }
 .destacado span { font-size: 12.5px; color: var(--muted); }
+.chart { width: 100%; height: auto; display: block; overflow: visible; }
+.chart .ch-grid { stroke: var(--line); stroke-width: 1; }
+.chart .ch-base { stroke: var(--muted); stroke-width: 1; opacity: .5; }
+.chart .ch-meta { stroke: var(--fg); stroke-width: 1; stroke-dasharray: 4 4; opacity: .55; }
+.chart .ch-ax { fill: var(--muted); font-size: 11px; font-family: var(--f-body); }
+.chart .ch-lbl { fill: var(--fg); font-size: 12px; font-family: var(--f-body); }
+.chart .ch-val { fill: var(--fg); font-size: 11.5px; font-weight: 600; font-family: var(--f-mono); }
+.chart .ch-hit:hover path, .chart .ch-hit:hover rect[fill]:not([fill="transparent"]) { opacity: .8; }
+.ch-dos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+#ch-tip { position: fixed; z-index: 80; pointer-events: none; background: var(--fg); color: var(--surface); font-size: 12.5px; padding: 6px 9px; border-radius: 6px; max-width: 260px; }
 .card-main { border: 2px solid var(--accent); }
 .d-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .alertbox.d-row { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; }
@@ -694,6 +704,95 @@ function renderIngresos() {
 }
 
 // ---------- pestaña Resultados ----------
+// ---------- gráficos de Resultados (SVG propio, sin librerías) ----------
+// Barras finas con punta redondeada, grilla tenue, valor solo donde importa y tooltip al pasar el mouse.
+const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const ejeCorto = n => n >= 1e6 ? (n / 1e6).toLocaleString('es-AR', { maximumFractionDigits: 1 }) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(Math.round(n));
+const pasoLindo = (max, n = 4) => { const raw = max / n || 1, p = 10 ** Math.floor(Math.log10(raw)); const s = [1, 2, 2.5, 5, 10].map(x => x * p).find(x => x >= raw); return s; };
+// columnas verticales: data = [{ label, value, tip, destacar }]
+function chartColumnas(data, { alto = 200, fmt = String, ejeFmt = ejeCorto, color = 'var(--accent)', meta } = {}) {
+  const W = 600, H = alto, ml = 40, mr = 8, mt = 18, mb = 26, iw = W - ml - mr, ih = H - mt - mb;
+  const maxV = Math.max(1, meta || 0, ...data.map(d => d.value));
+  const paso = pasoLindo(maxV), top = Math.ceil(maxV / paso) * paso;
+  const y = v => mt + ih - (v / top) * ih, band = iw / data.length, bw = Math.min(24, band * 0.6);
+  const ticks = []; for (let v = 0; v <= top + 1e-9; v += paso) ticks.push(v);
+  const cada = Math.ceil(data.length / 12);
+  const barra = (x, v) => { const h = Math.max(0, y(0) - y(v)); if (!h) return ''; const r = Math.min(4, h, bw / 2); return `<path d="M${x},${y(0)} V${y(v) + r} Q${x},${y(v)} ${x + r},${y(v)} H${x + bw - r} Q${x + bw},${y(v)} ${x + bw},${y(v) + r} V${y(0)} Z" fill="${color}"/>`; };
+  const maxI = data.reduce((m, d, i) => (d.value > data[m].value ? i : m), 0), lastI = data.length - 1;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(data.map(d => `${d.label}: ${fmt(d.value)}`).join('; '))}">
+    ${ticks.map(v => `<line x1="${ml}" x2="${W - mr}" y1="${y(v)}" y2="${y(v)}" class="ch-grid"/><text x="${ml - 6}" y="${y(v) + 4}" class="ch-ax" text-anchor="end">${ejeFmt(v)}</text>`).join('')}
+    ${meta ? `<line x1="${ml}" x2="${W - mr}" y1="${y(meta)}" y2="${y(meta)}" class="ch-meta"/><text x="${W - mr}" y="${y(meta) - 5}" class="ch-lbl" text-anchor="end">Meta ${fmt(meta)}</text>` : ''}
+    ${data.map((d, i) => { const x = ml + band * i + (band - bw) / 2; return `<g class="ch-hit" data-tip="${esc(d.tip || `${d.label}: ${fmt(d.value)}`)}"><rect x="${ml + band * i}" y="${mt}" width="${band}" height="${ih}" fill="transparent"/>${barra(x, d.value)}
+      ${(i === maxI || i === lastI) && d.value ? `<text x="${x + bw / 2}" y="${y(d.value) - 5}" class="ch-val" text-anchor="middle">${esc(fmt(d.value))}</text>` : ''}
+      ${i % cada === 0 || i === lastI ? `<text x="${x + bw / 2}" y="${H - 8}" class="ch-ax" text-anchor="middle">${esc(d.label)}</text>` : ''}</g>`; }).join('')}
+    <line x1="${ml}" x2="${W - mr}" y1="${y(0)}" y2="${y(0)}" class="ch-base"/></svg>`;
+}
+// barras horizontales: data = [{ label, value, tip }]
+function chartBarras(data, { fmt = String, color = 'var(--accent)' } = {}) {
+  const W = 300, fila = 28, ml = 92, mr = 40, H = data.length * fila + 8, maxV = Math.max(1, ...data.map(d => d.value)), bh = 18;
+  const x = v => ml + (v / maxV) * (W - ml - mr);
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(data.map(d => `${d.label}: ${fmt(d.value)}`).join('; '))}">
+    ${data.map((d, i) => { const yy = 4 + i * fila + (fila - bh) / 2, w = x(d.value) - ml, r = Math.min(4, w, bh / 2); return `<g class="ch-hit" data-tip="${esc(d.tip || `${d.label}: ${fmt(d.value)}`)}"><rect x="0" y="${4 + i * fila}" width="${W}" height="${fila}" fill="transparent"/>
+      <text x="${ml - 8}" y="${yy + bh / 2 + 4}" class="ch-lbl" text-anchor="end">${esc(d.label)}</text>
+      ${w > 0 ? `<path d="M${ml},${yy} H${ml + w - r} Q${ml + w},${yy} ${ml + w},${yy + r} V${yy + bh - r} Q${ml + w},${yy + bh} ${ml + w - r},${yy + bh} H${ml} Z" fill="${color}"/>` : ''}
+      <text x="${x(d.value) + 6}" y="${yy + bh / 2 + 4}" class="ch-val">${esc(fmt(d.value))}</text></g>`; }).join('')}
+    <line x1="${ml}" x2="${ml}" y1="0" y2="${H}" class="ch-base"/></svg>`;
+}
+// línea acumulada con meta: data = [{ label, value, tip }]
+function chartLinea(data, { meta, fmt = String } = {}) {
+  const W = 600, H = 200, ml = 32, mr = 70, mt = 18, mb = 26, iw = W - ml - mr, ih = H - mt - mb;
+  const maxV = Math.max(1, meta || 0, ...data.map(d => d.value)), paso = pasoLindo(maxV), top = Math.ceil(maxV / paso) * paso;
+  const x = i => ml + (data.length < 2 ? iw / 2 : (i / (data.length - 1)) * iw), y = v => mt + ih - (v / top) * ih;
+  const ticks = []; for (let v = 0; v <= top + 1e-9; v += paso) ticks.push(v);
+  const pts = data.map((d, i) => `${x(i)},${y(d.value)}`).join(' '), last = data.length - 1, cada = Math.ceil(data.length / 8);
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(data.map(d => `${d.label}: ${fmt(d.value)}`).join('; '))}">
+    ${ticks.map(v => `<line x1="${ml}" x2="${W - mr}" y1="${y(v)}" y2="${y(v)}" class="ch-grid"/><text x="${ml - 6}" y="${y(v) + 4}" class="ch-ax" text-anchor="end">${v}</text>`).join('')}
+    ${meta ? `<line x1="${ml}" x2="${W - mr}" y1="${y(meta)}" y2="${y(meta)}" class="ch-meta"/><text x="${W - mr + 6}" y="${y(meta) + 4}" class="ch-lbl">Meta ${meta}</text>` : ''}
+    <polygon points="${ml},${y(0)} ${pts} ${x(last)},${y(0)}" fill="var(--accent)" opacity=".1"/>
+    <polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    ${data.map((d, i) => `<g class="ch-hit" data-tip="${esc(d.tip || `${d.label}: ${fmt(d.value)}`)}"><rect x="${x(i) - iw / data.length / 2}" y="${mt}" width="${iw / Math.max(1, data.length)}" height="${ih}" fill="transparent"/>${i % cada === 0 || i === last ? `<text x="${x(i)}" y="${H - 8}" class="ch-ax" text-anchor="middle">${esc(d.label)}</text>` : ''}</g>`).join('')}
+    <circle cx="${x(last)}" cy="${y(data[last].value)}" r="4.5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>
+    <text x="${x(last) + 8}" y="${y(data[last].value) + 4}" class="ch-val">${esc(fmt(data[last].value))}</text>
+    <line x1="${ml}" x2="${W - mr}" y1="${y(0)}" y2="${y(0)}" class="ch-base"/></svg>`;
+}
+function graficosResultados(A) {
+  // 1. ventas mayoristas por mes (últimos 12 meses)
+  const meses = []; for (let i = 11; i >= 0; i--) { const dd = new Date(TODAY.getFullYear(), TODAY.getMonth() - i, 1); meses.push({ k: iso(dd).slice(0, 7), label: MES[dd.getMonth()] + (dd.getMonth() === 0 || i === 11 ? ' ' + String(dd.getFullYear()).slice(2) : ''), value: 0, n: 0 }); }
+  const porMes = new Map(meses.map(x => [x.k, x]));
+  for (const d of A) for (const p of d.may) { const x = porMes.get(String(p.f).slice(0, 7)); if (x && p.m) { x.value += p.m; x.n++; } }
+  meses.forEach(x => { x.tip = `${x.label}: ${money(x.value)} en ${x.n} compra${x.n === 1 ? '' : 's'} mayorista${x.n === 1 ? '' : 's'}`; });
+  // semanas del período de metas (hasta hoy)
+  const fin = HOY < S.cfg.hasta ? HOY : S.cfg.hasta, sem = [];
+  for (let dd = pd(S.cfg.desde); iso(dd) <= fin; dd = addD(dd, 7)) sem.push({ ini: iso(dd), fin: iso(addD(dd, 6)), label: fd(dd).slice(0, 5) });
+  // 2. recuperados acumulados contra la meta
+  const recs = A.filter(d => d.recup && inPeriod(d.recup.f)).map(d => d.recup.f);
+  const acum = sem.map(w => { const v = recs.filter(f => f <= w.fin).length; return { label: w.label, value: v, tip: `Semana del ${w.label}: ${v} recuperado${v === 1 ? '' : 's'} acumulado${v === 1 ? '' : 's'}` }; });
+  // 3. contactos por semana
+  const conts = A.flatMap(d => d.contactos.map(x => x.f));
+  const csem = sem.map(w => { const v = conts.filter(f => f >= w.ini && f <= w.fin).length; return { label: w.label, value: v, tip: `Semana del ${w.label}: ${v} contacto${v === 1 ? '' : 's'}` }; });
+  // 4. clientes por estado y por etapa
+  const porEst = ESTADOS.map(e => { const v = A.filter(d => d.estado === e).length; return { label: e, value: v, tip: `${e}: ${v} clientes` }; });
+  const porEta = KB_COLS.map(c => { const v = A.filter(d => kbEtapa(d.c) === c.k).length; return { label: c.k, value: v, tip: `${c.k}: ${v} clientes` }; });
+  const totalAnio = meses.reduce((s, x) => s + x.value, 0);
+  return `<div class="grid2" style="margin-top:14px">
+    ${card('Ventas mayoristas por mes', `Últimos 12 meses · ${money(totalAnio)} en total`, `<div class="card-b">${chartColumnas(meses, { fmt: v => moneyCorto(v), ejeFmt: v => '$' + ejeCorto(v) })}</div>`)}
+    ${card('Recuperados en el período', `Acumulado por semana desde el ${fd(S.cfg.desde)}`, `<div class="card-b">${acum.length ? chartLinea(acum, { meta: S.cfg.metaRecup }) : '<div class="empty">El período todavía no empezó.</div>'}</div>`)}
+    ${card('Contactos por semana', 'Mensajes y llamadas registrados en el período', `<div class="card-b">${csem.length ? chartColumnas(csem, { alto: 180 }) : '<div class="empty">El período todavía no empezó.</div>'}</div>`)}
+    ${card('Clientes por estado y etapa', 'Cómo está repartida la cartera hoy', `<div class="card-b ch-dos"><div><div class="grp" style="padding:0 0 4px">Estado</div>${chartBarras(porEst)}</div><div><div class="grp" style="padding:0 0 4px">Etapa</div>${chartBarras(porEta)}</div></div>`)}
+  </div>`;
+}
+// tooltip de los gráficos (uno solo, sigue al mouse)
+document.addEventListener('mousemove', e => {
+  const g = e.target.closest && e.target.closest('.ch-hit');
+  let tip = document.getElementById('ch-tip');
+  if (!g) { if (tip) tip.hidden = true; return; }
+  if (!tip) { tip = document.createElement('div'); tip.id = 'ch-tip'; document.body.appendChild(tip); }
+  tip.textContent = g.dataset.tip; tip.hidden = false;
+  const r = tip.getBoundingClientRect();
+  tip.style.left = Math.min(window.innerWidth - r.width - 8, e.clientX + 12) + 'px';
+  tip.style.top = Math.max(8, e.clientY - r.height - 10) + 'px';
+});
+
 function renderResultados() {
   const A = all();
   const rec = A.filter(d => d.recup).sort((a, b) => (a.recup.f < b.recup.f ? 1 : -1));
@@ -711,6 +810,7 @@ function renderResultados() {
   const fun = ESTADOS.map(cp => { const L = A.filter(d => d.estado === cp); return L.length ? `<tr><td><b>${cp}</b></td><td class="n">${L.length}</td>${et.map(e => `<td class="n">${L.filter(d => (d.c.etapa || '') === e).length || '·'}</td>`).join('')}</tr>` : ''; }).join('');
   $('#tab-static').innerHTML = '';
   $('#tab-dyn').innerHTML = kpis() + `<p class="sub" style="margin:8px 0 0">Metas del ${fd(S.cfg.desde)} al ${fd(S.cfg.hasta)}. <b>Recuperado</b>: hizo una compra mayorista con nosotros después de que lo contactamos, tras más de ${S.cfg.activo} días sin compra mayorista. Las compras por la web no cuentan.</p>
+    ${graficosResultados(A)}
     <div class="grid2" style="margin-top:14px">
     ${card('Clientes recuperados', 'Toda la historia', list(rec, recRow, 'Todavía no hay recuperados. Se suman solos cuando un cliente contactado vuelve a comprar.', 15, 'rec'), rec.length)}
     ${card('Recontactados', Object.entries(rcCounts).map(([k, v]) => `${k}: ${v}`).join(' · '), list(rc, rcRow, 'Nadie fue contactado todavía.', 15, 'rc'), rc.length)}
