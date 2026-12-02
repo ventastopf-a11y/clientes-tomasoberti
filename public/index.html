@@ -133,6 +133,12 @@ main { padding-block: 18px 60px; display: grid; gap: 18px; }
 .destacado b { font-family: var(--f-display); font-size: 28px; line-height: 1.1; }
 .destacado span { font-size: 12.5px; color: var(--muted); }
 .card-main { border: 2px solid var(--accent); }
+.d-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.alertbox.d-row { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; }
+.d-info { display: grid; gap: 6px; font-size: 13px; }
+.d-sec > summary { cursor: pointer; list-style: none; }
+.d-sec > summary::-webkit-details-marker { display: none; }
+.d-sec:not([open]) > summary { border-bottom: 0; }
 .metas { display: grid; gap: 8px; margin-bottom: 14px; }
 .metas-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .metas-h h2 { font-size: 17px; font-weight: 800; }
@@ -389,7 +395,8 @@ function derive(id, c) {
   const cadaRecontacto = { 'Frecuente': cfg.rcFrec, 'Activo': cfg.rcAct, 'En riesgo': cfg.rcRiesgo, 'Perdido': cfg.rcPerd }[estado] || null;
   const conMonto = may.filter(x => x.m != null);
   const u3 = conMonto.slice(-3);
-  const ticket = u3.length ? u3.reduce((s, x) => s + x.m, 0) / u3.length : null;
+  // "ticket" = monto de la última compra mayorista (antes era el promedio de las últimas 3)
+  const ticket = u3.length ? u3.at(-1).m : null;
   const total12 = conMonto.filter(x => diff(pd(x.f), TODAY) <= 365).reduce((s, x) => s + x.m, 0);
   // pedidos: compras a menos de 7 días se cuentan como un mismo pedido
   const ped = [];
@@ -489,7 +496,7 @@ function derive(id, c) {
     else if (et === 'Inactivo') { score -= 5; why.push('No respondió'); }
     score += Math.min(ped.length, 3) * 4;
     if (ped.length >= 3) why.push('Compraba seguido');
-    if (ticket >= 2e6) { score += 10; why.push(`Ticket ${money(ticket)}`); }
+    if (ticket >= 2e6) { score += 10; why.push(`Última compra ${money(ticket)}`); }
     else if (ticket >= 1e6) score += 7;
     else if (ticket > 0) score += 3;
     if (ings.length) { score += 15; why.push('Hay ingreso de lo que usa'); }
@@ -562,8 +569,8 @@ function renderHoy() {
 
   const faltaMin = A.filter(d => d.minimo && d.minimo.estado === 'abierto').reduce((s, d) => s + d.minimo.falta, 0);
   const acciones = d => `${d.c.pendiente ? `<button class="btn sm" data-act="pend-ok" data-cid="${esc(d.id)}" title="Ya compró: quita el pedido pendiente">Pedido cerrado</button>` : ''}${waLink(d.c)}<button class="btn sm" data-act="copy-sug" data-cid="${esc(d.id)}" title="Copia el mensaje sugerido para este cliente">Copiar mensaje</button>`;
-  const ventaRow = x => { const d = x.d, det = x.m.find(y => y.det); return `<li><div class="main">${nm(d)}<span class="sub">${estadoPillTxt(d)}${d.ticket ? ` · ticket ${money(d.ticket)}` : ''}${d.c.marcas ? ' · ' + esc(d.c.marcas) : ''}</span>${det ? `<span class="sub">${esc(det.det)}</span>` : ''}<span class="chips">${x.m.map(y => pill(y.t, y.cls)).join('')}</span></div><div class="side">${acciones(d)}</div></li>`; };
-  const recRow = d => `<li><div class="main">${nm(d)}<span class="sub">Último contacto o compra hace ${d.recon.dias} días${d.lastMay ? ` · última mayorista ${fd(d.lastMay.f)}` : ''}${d.ticket ? ` · ticket ${money(d.ticket)}` : ''}</span>${d.pool && d.why.length ? `<span class="chips">${d.why.slice(0, 3).map(w => pill(w)).join('')}</span>` : ''}</div><div class="side">${estadoPill(d)}${d.vel ? pill('Chance ' + d.vel.toLowerCase(), d.vel === 'Rápida' ? 'ok' : d.vel === 'Media' ? 'info' : '') : ''}${acciones(d)}</div></li>`;
+  const ventaRow = x => { const d = x.d, det = x.m.find(y => y.det); return `<li><div class="main">${nm(d)}<span class="sub">${estadoPillTxt(d)}${d.ticket ? ` · última compra ${money(d.ticket)}` : ''}${d.c.marcas ? ' · ' + esc(d.c.marcas) : ''}</span>${det ? `<span class="sub">${esc(det.det)}</span>` : ''}<span class="chips">${x.m.map(y => pill(y.t, y.cls)).join('')}</span></div><div class="side">${acciones(d)}</div></li>`; };
+  const recRow = d => `<li><div class="main">${nm(d)}<span class="sub">Último contacto o compra hace ${d.recon.dias} días${d.lastMay ? ` · última mayorista ${fd(d.lastMay.f)}` : ''}${d.ticket ? ` · última compra ${money(d.ticket)}` : ''}</span>${d.pool && d.why.length ? `<span class="chips">${d.why.slice(0, 3).map(w => pill(w)).join('')}</span>` : ''}</div><div class="side">${estadoPill(d)}${d.vel ? pill('Chance ' + d.vel.toLowerCase(), d.vel === 'Rápida' ? 'ok' : d.vel === 'Media' ? 'info' : '') : ''}${acciones(d)}</div></li>`;
   const cuenta = e => recAll.filter(d => d.estado === e).length;
 
   $('#tab-dyn').innerHTML = respaldoAviso()
@@ -604,7 +611,7 @@ function renderClientesStatic() {
     <select id="f-alerta" aria-label="Alerta"><option value="">Con o sin alerta</option>${[['any', 'Con alguna alerta'], ['min', 'Mínimo en curso'], ['repo', 'Reposición'], ['ing', 'Ingreso para avisar'], ['pend', 'Pedido pendiente'], ['recon', 'Recontactar']].map(([v, t]) => `<option value="${v}"${v === f.alerta ? ' selected' : ''}>${t}</option>`).join('')}</select>
     <select id="f-pago" aria-label="Pago"><option value="">Todas las formas de pago</option>${PAGO.slice(1).map(v => `<option${v === f.pago ? ' selected' : ''}>${v}</option>`).join('')}<option value="__none"${f.pago === '__none' ? ' selected' : ''}>Pago sin cargar</option></select>
     <select id="f-zona" aria-label="Zona"><option value="">Todas las zonas</option>${zonas.filter(Boolean).map(v => `<option${v === f.zona ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>
-    <select id="f-sort" aria-label="Orden">${[['atencion', 'Orden: atención'], ['nombre', 'Orden: nombre'], ['dias', 'Orden: días sin comprar'], ['ticket', 'Orden: ticket'], ['prox', 'Orden: próxima compra'], ['total', 'Orden: compras 12 meses']].map(([v, t]) => `<option value="${v}"${v === f.sort ? ' selected' : ''}>${t}</option>`).join('')}</select>
+    <select id="f-sort" aria-label="Orden">${[['atencion', 'Orden: atención'], ['nombre', 'Orden: nombre'], ['dias', 'Orden: días sin comprar'], ['ticket', 'Orden: monto última compra'], ['prox', 'Orden: próxima compra'], ['total', 'Orden: compras 12 meses']].map(([v, t]) => `<option value="${v}"${v === f.sort ? ' selected' : ''}>${t}</option>`).join('')}</select>
   </div>`;
 }
 // en Clientes no se muestran los seguimientos: esos se ven en Hoy
@@ -646,7 +653,7 @@ function renderClientes() {
     <td>${c.pago ? esc(c.pago) : '<span class="muted">—</span>'}</td>
     <td>${alertChips(d, CLI_ALERTAS)}</td></tr>`; }).join('');
   $('#tab-dyn').innerHTML = `<section class="card"><div class="card-h"><h2>Clientes<span class="count">${A.length} de ${S.clientes.size}</span></h2><span class="hint">Tocá un cliente para ver su ficha, cargar compras y contactos</span></div>
-    <div class="tbl-wrap"><table><thead><tr><th>Cliente</th><th>Etapa</th><th>Estado</th><th style="text-align:right">Días</th><th style="text-align:right">Últ. compra</th><th style="text-align:right">Ticket</th><th style="text-align:right">Cada</th><th style="text-align:right">Próx. compra</th><th>Dto.</th><th>Pago</th><th>Alertas</th></tr></thead>
+    <div class="tbl-wrap"><table><thead><tr><th>Cliente</th><th>Etapa</th><th>Estado</th><th style="text-align:right">Días</th><th style="text-align:right">Últ. compra</th><th style="text-align:right">Últ. compra $</th><th style="text-align:right">Cada</th><th style="text-align:right">Próx. compra</th><th>Dto.</th><th>Pago</th><th>Alertas</th></tr></thead>
     <tbody>${rows || `<tr><td colspan="11" class="empty">Ningún cliente coincide con estos filtros.</td></tr>`}</tbody></table></div></section>`;
 }
 
@@ -1271,7 +1278,7 @@ function renderEmbudoLista() {
   };
   $('#tab-dyn').innerHTML = `<nav class="kb-tabs" aria-label="Etapas">${tabs}</nav>
     <section class="card"><div class="tbl-wrap"><table class="kb-table">
-      <thead><tr>${th('cliente', 'Cliente')}${th('etapa', 'Etapa')}${th('salud', 'Salud')}${th('marcas', 'Marcas')}${th('ticket', 'Ticket', 1)}${th('ult', 'Último movimiento', 1)}${th('prox', 'Próxima acción')}<th></th></tr></thead>
+      <thead><tr>${th('cliente', 'Cliente')}${th('etapa', 'Etapa')}${th('salud', 'Salud')}${th('marcas', 'Marcas')}${th('ticket', 'Últ. compra $', 1)}${th('ult', 'Último movimiento', 1)}${th('prox', 'Próxima acción')}<th></th></tr></thead>
       <tbody>${vis.map(row).join('') || '<tr><td colspan="8" class="empty">Ningún cliente con estos filtros.</td></tr>'}</tbody></table></div>
       <div class="kb-pager"><span class="sub">${L.length ? `${page * size + 1}–${Math.min(L.length, page * size + size)} de ${L.length}` : '0 clientes'}</span>
         <span class="chips"><select id="kb-size" aria-label="Clientes por página">${[20, 50, 100].map(n => `<option value="${n}"${n === size ? ' selected' : ''}>${n} por página</option>`).join('')}</select>
@@ -1301,7 +1308,7 @@ function renderEmbudoStatic() {
     ${chip('hoy', 'Para hoy', A.filter(kbHoy).length, 'info')}
     ${chip('sin', 'Sin próxima acción', A.filter(kbSinAccion).length, 'warn')}
     ${lista ? `<select id="kb-estado" aria-label="Salud"><option value="">Toda la salud</option>${ESTADOS.map(v => `<option${v === k.estado ? ' selected' : ''}>${v}</option>`).join('')}</select>`
-      : `<select id="kb-orden" aria-label="Orden en columna">${[['prioridad', 'Orden en columna: Prioridad'], ['ticket', 'Orden en columna: Ticket'], ['compra', 'Orden en columna: Última compra'], ['nombre', 'Orden en columna: Nombre']].map(([v, t]) => `<option value="${v}"${v === k.orden ? ' selected' : ''}>${t}</option>`).join('')}</select>
+      : `<select id="kb-orden" aria-label="Orden en columna">${[['prioridad', 'Orden en columna: Prioridad'], ['ticket', 'Orden en columna: Monto última compra'], ['compra', 'Orden en columna: Última compra'], ['nombre', 'Orden en columna: Nombre']].map(([v, t]) => `<option value="${v}"${v === k.orden ? ' selected' : ''}>${t}</option>`).join('')}</select>
       <select id="kb-mostrar" aria-label="Tarjetas por columna">${[4, 6, 10, 20].map(n => `<option value="${n}"${n === k.mostrar ? ' selected' : ''}>Mostrar ${n} por columna</option>`).join('')}</select>`}
     <span class="seg" role="group" aria-label="Vista"><button data-act="kb-vista" data-v="tablero" aria-pressed="${!lista}">Tablero</button><button data-act="kb-vista" data-v="lista" aria-pressed="${lista}">Lista</button></span>
   </div>`;
@@ -1321,7 +1328,7 @@ function renderEmbudo() {
   $('#tab-dyn').innerHTML = `<div class="kb">${KB_COLS.map(col => {
     const L = base.filter(d => kbEtapa(d.c) === col.k).sort(orden);
     return `<section class="kb-col" data-etapa="${esc(col.k)}" style="--kc:${col.c}">
-      <header class="kb-h"><div><b>${esc(col.k)}</b><span class="mono">${moneyCorto(L.reduce((s, d) => s + (d.ticket || 0), 0))} ticket</span></div><b class="mono">${L.length}</b></header>
+      <header class="kb-h"><div><b>${esc(col.k)}</b><span class="mono">${moneyCorto(L.reduce((s, d) => s + (d.ticket || 0), 0))} en últimas compras</span></div><b class="mono">${L.length}</b></header>
       <div class="kb-list">${L.slice(0, n).map(kbCard).join('') || '<div class="kb-empty">Arrastrá un cliente acá</div>'}
       ${L.length > n ? `<button class="kb-mas" data-act="kb-verlista" data-v="${esc(col.k)}">+ ${L.length - n} más · ver en lista</button>` : ''}</div>
     </section>`;
@@ -1366,67 +1373,80 @@ function renderDrawer() {
   const d = D.get(S.open);
   if (!d) { closeDrawer(); return; }
   const c = d.c;
+  S.fs = S.fs || {};
   const tplId = S.tpl && TPL.some(t => t.id === S.tpl) ? S.tpl : suggestTpl(d);
   const m = d.minimo;
-  const minBox = m ? (m.estado === 'abierto'
-    ? `<div class="alertbox bad"><b>Mínimo en curso: faltan ${money(m.falta)}</b><span>Lleva ${money(m.suma)} en ${m.n} pedido${m.n > 1 ? 's' : ''} desde el ${fd(m.ini)}. Tiene hasta el ${fd(m.vence)} (${m.rest} días).</span></div>`
-    : `<div class="alertbox warn"><b>No completó el mínimo</b><span>Sumó ${money(m.suma)} entre el ${fd(m.ini)} y el ${fd(m.vence)}.</span></div>`) : '';
-  const otros = d.al.filter(a => a.k !== 'min').map(a => pill(a.t, a.cls)).join('');
   const sel = (name, arr, v) => `<select name="${name}">${opts(arr, v)}</select>`;
   const inp = (name, v, type = 'text', ph = '') => `<input type="${type}" name="${name}" value="${esc(v ?? '')}" placeholder="${esc(ph)}">`;
   const compras = d.compras.slice().reverse();
+  const ult = d.last;
+  // secciones plegables: lo de todos los días abierto, el resto cerrado (se recuerda mientras la ficha está abierta)
+  const sec = (key, title, hint, body, defOpen) => `<details class="card d-sec" data-fs="${key}" id="fs-${key}"${(S.fs[key] ?? defOpen) ? ' open' : ''}><summary class="card-h"><h2>${title}</h2>${hint ? `<span class="hint">${hint}</span>` : ''}</summary><div class="card-b">${body}</div></details>`;
+
+  // 1. avisos para vender: lo primero que hay que ver
+  const avisos = [
+    c.pendiente ? `<div class="alertbox warn d-row"><span><b>Pedido pendiente</b> · ${esc(c.pendiente)}</span><button class="btn sm" data-act="pend-ok" data-cid="${esc(d.id)}">Ya compró: cerrar pedido</button></div>` : '',
+    m && m.estado === 'abierto' ? `<div class="alertbox bad"><b>Mínimo en curso: faltan ${money(m.falta)}</b><span>Lleva ${money(m.suma)} en ${m.n} pedido${m.n > 1 ? 's' : ''} desde el ${fd(m.ini)}. Tiene hasta el ${fd(m.vence)} (${m.rest} días).</span></div>` : '',
+    m && m.estado !== 'abierto' ? `<div class="alertbox warn"><b>No completó el mínimo</b><span>Sumó ${money(m.suma)} entre el ${fd(m.ini)} y el ${fd(m.vence)}.</span></div>` : '',
+    c.fechaProx || c.proxAccion ? `<div class="alertbox ${kbVencido(d) ? 'bad' : kbHoy(d) ? 'info' : 'ok'}"><b>Próxima acción${c.fechaProx ? ` · ${kbVencido(d) ? 'vencida el ' : ''}${fd(c.fechaProx)}` : ''}</b><span>${esc(c.proxAccion || 'Sin detalle')}</span></div>` : '',
+  ].join('');
+  const chipsAl = d.al.filter(a => ['repo', 'ing', 'recon'].includes(a.k)).map(a => pill(a.t, a.cls)).join('');
+
   $('#drawer-in').innerHTML = `
   <div class="d-head"><div class="d-top"><div style="display:grid;gap:6px;min-width:0"><h2>${esc(c.nombre)}</h2>
-    <div class="chips">${estadoPill(d)}${c.volverMay ? pill('Pasó a minorista', 'warn') : ''}${c.etapa ? pill(c.etapa, 'info') : ''}${c.nuevo ? pill('Cliente nuevo', 'ok') : ''}${d.recup ? pill('Recuperado ' + fd(d.recup.f), 'ok') : ''}${c.divideMinimo ? pill('Divide el mínimo en pedidos', 'warn') : ''}</div></div>
+    <div class="chips">${estadoPill(d)}${c.etapa ? pill(c.etapa, 'info') : ''}${c.volverMay ? pill('Pasó a minorista', 'warn') : ''}${c.nuevo ? pill('Cliente nuevo', 'ok') : ''}${d.recup ? pill('Recuperado ' + fd(d.recup.f), 'ok') : ''}${c.divideMinimo ? pill('Divide el mínimo', 'warn') : ''}${c.zona ? pill(c.zona) : ''}</div></div>
     <button class="btn sm" data-act="close" aria-label="Cerrar ficha">Cerrar</button></div>
-    <div class="chips">${waLink(c)}${c.tel ? `<span class="pill mono">${esc(c.tel)}</span><button class="btn sm ghost" data-act="copy-text" data-text="${esc(c.tel)}">Copiar teléfono</button>` : ''}</div>
-    ${otros ? `<div class="chips">${otros}</div>` : ''}</div>
+    <div class="d-actions">${waLink(c)}${c.tel ? `<button class="btn sm ghost mono" data-act="copy-text" data-text="${esc(c.tel)}" title="Copiar teléfono">${esc(c.tel)}</button>` : ''}
+      <button class="btn sm primary" data-act="fs-open" data-k="contacto">Registrar contacto</button>
+      <button class="btn sm" data-act="fs-open" data-k="compra">Registrar compra</button>
+      <label class="btn sm" title="Subí el PDF de Contabilium (o una foto): se leen la fecha, el total y los artículos">Cargar factura<input type="file" id="doc-in" accept="application/pdf${SAMPLE ? ',image/*' : ''}" hidden></label>
+      <button class="btn sm" data-act="copy-sug" data-cid="${esc(d.id)}">Copiar mensaje</button></div>
+    ${chipsAl ? `<div class="chips">${chipsAl}</div>` : ''}</div>
+
+  ${avisos}
+
   <div class="facts">
-    <div><span>Última compra</span><b>${d.last ? fd(d.last.f) : '—'}</b></div>
+    <div><span>Última compra</span><b>${ult ? `${money(ult.m)} <small class="muted">${fd(ult.f)}</small>` : '—'}</b></div>
     <div><span>Días sin comprar</span><b>${d.dias ?? '—'}</b></div>
-    <div><span>Compra cada</span><b>${d.cada ? d.cada + ' días' : '—'}${!c.compraCada && d.cadaCalc ? ' <small class="muted">(calc.)</small>' : ''}</b></div>
+    <div><span>Compra cada</span><b>${d.cada ? d.cada + ' días' : '—'}</b></div>
     <div><span>Próx. compra</span><b>${d.prox ? fd(d.prox) : '—'}</b></div>
-    <div><span>Ticket promedio</span><b>${money(d.ticket)}</b></div>
     <div><span>Últimos 12 meses</span><b>${money(d.total12)}</b></div>
-    <div><span>Descuento</span><b>${esc(c.descuento || '—')}${c.aplicaEn ? ` <small class="muted">${esc(c.aplicaEn)}</small>` : ''}</b></div>
+    <div><span>Descuento</span><b>${esc(c.descuento || '—')}${c.aplicaEn && c.aplicaEn !== 'General' ? ` <small class="muted">${esc(c.aplicaEn)}</small>` : ''}</b></div>
     <div><span>Pago</span><b>${esc(c.pago || '—')}</b></div>
-    <div><span>Cómo compra</span><b>${esc(c.comoCompra || '—')}</b></div>
   </div>
-  ${minBox}
-  ${c.pendiente ? `<div class="alertbox warn" style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><span><b>Pedido pendiente</b> · ${esc(c.pendiente)}</span><button class="btn sm" data-act="pend-ok" data-cid="${esc(d.id)}">Ya compró: cerrar pedido</button></div>` : ''}
-  ${c.espera || c.marcas || c.datos ? `<div class="card card-b" style="display:grid;gap:6px;font-size:13px">${c.marcas ? `<div><span class="muted">Usa:</span> ${esc(c.marcas)}</div>` : ''}${c.espera ? `<div><span class="muted">Le interesa / espera:</span> <b>${esc(c.espera)}</b></div>` : ''}${c.datos ? `<div><span class="muted">Para venderle:</span> ${esc(c.datos)}</div>` : ''}${c.facturar ? `<div><span class="muted">Facturar a:</span> ${esc(c.facturar)}</div>` : ''}</div>` : ''}
 
-  ${drawerCC(d)}
+  ${c.espera || c.marcas || c.datos || c.notas ? `<div class="card card-b d-info">${c.espera ? `<div><span class="muted">Le interesa / espera:</span> <b>${esc(c.espera)}</b></div>` : ''}${c.marcas ? `<div><span class="muted">Usa:</span> ${esc(c.marcas)}</div>` : ''}${c.datos ? `<div><span class="muted">Para venderle:</span> ${esc(c.datos)}</div>` : ''}${c.notas ? `<div><span class="muted">Notas:</span> ${esc(c.notas)}</div>` : ''}</div>` : ''}
 
-  <section class="card"><div class="card-h"><h2>Registrar compra</h2><label class="btn sm primary" title="Subí el PDF de Contabilium (o una foto): se leen la fecha, el total y los artículos">Desde factura o cotización<input type="file" id="doc-in" accept="application/pdf${SAMPLE ? ',image/*' : ''}" hidden></label></div><div class="card-b">
-    <form class="grid" data-form="compra"><label class="f">Fecha<input type="date" name="f" value="${HOY}" required></label>
-    <label class="f">Monto ($)<input type="number" name="m" min="0" step="1" placeholder="1000000" required></label>
-    <label class="f">Tipo<select name="t">${TIPOS}</select></label>
-    <label class="f full">Detalle (opcional)<input name="n" placeholder="Qué llevó, complemento, cotización…"></label>
-    ${c.pendiente ? `<label class="chk full"><input type="checkbox" name="cierra" checked> Cierra el pedido pendiente</label>` : ''}
-    <div class="form-actions"><button class="btn primary">Guardar compra</button></div></form></div></section>
-
-  <section class="card"><div class="card-h"><h2>Registrar contacto</h2><span class="hint">Queda en el historial y cuenta como recontacto</span></div><div class="card-b">
+  ${sec('contacto', 'Registrar contacto', 'Queda en el historial y cuenta como recontacto', `
     <form class="grid" data-form="contacto"><label class="f">Fecha<input type="date" name="f" value="${HOY}" required></label>
     <label class="f">Nueva etapa<select name="etapa"><option value="">Sin cambio (${esc(c.etapa || '—')})</option>${ETAPA.slice(1).map(e => `<option>${e}</option>`).join('')}</select></label>
     <label class="f full">Qué pasó<input name="n" placeholder="Ej.: le pasé precios de Inkplay, responde el lunes" required></label>
     <label class="f">Próxima acción<input name="proxAccion" value="${esc(c.proxAccion || '')}" placeholder="Ej.: volver a escribir"></label>
     <label class="f">Fecha próx. acción<input type="date" name="fechaProx" value="${esc(c.fechaProx || '')}"></label>
-    <div class="form-actions"><button class="btn primary">Guardar contacto</button></div></form></div></section>
+    <div class="form-actions"><button class="btn primary">Guardar contacto</button></div></form>`, false)}
 
-  <section class="card"><div class="card-h"><h2>Mensaje sugerido</h2><select id="tpl-sel" aria-label="Mensaje">${TPL.map(t => `<option value="${t.id}"${t.id === tplId ? ' selected' : ''}>${esc(t.camp + ' · ' + t.ver)}</option>`).join('')}</select></div>
-    <div class="card-b" style="display:grid;gap:8px"><div class="msg" id="tpl-txt">${esc(fillTpl(tplId, d))}</div><div class="chips"><button class="btn sm primary" data-act="copy-msg">Copiar mensaje</button>${waLink(c)}${!c.apodo ? '<span class="sub">Cargá "Cómo llamarlo" en el perfil para completar el nombre solo.</span>' : ''}</div></div></section>
+  ${sec('compra', 'Registrar compra', 'A mano; para cargar una factura usá "Cargar factura"', `
+    <form class="grid" data-form="compra"><label class="f">Fecha<input type="date" name="f" value="${HOY}" required></label>
+    <label class="f">Monto ($)<input type="number" name="m" min="0" step="1" placeholder="1000000" required></label>
+    <label class="f">Tipo<select name="t">${TIPOS}</select></label>
+    <label class="f full">Detalle (opcional)<input name="n" placeholder="Qué llevó, complemento, cotización…"></label>
+    ${c.pendiente ? `<label class="chk full"><input type="checkbox" name="cierra" checked> Cierra el pedido pendiente</label>` : ''}
+    <div class="form-actions"><button class="btn primary">Guardar compra</button></div></form>`, false)}
+
+  ${sec('msg', 'Mensaje sugerido', '', `<div style="display:grid;gap:8px"><select id="tpl-sel" aria-label="Mensaje">${TPL.map(t => `<option value="${t.id}"${t.id === tplId ? ' selected' : ''}>${esc(t.camp + ' · ' + t.ver)}</option>`).join('')}</select>
+    <div class="msg" id="tpl-txt">${esc(fillTpl(tplId, d))}</div><div class="chips"><button class="btn sm primary" data-act="copy-msg">Copiar mensaje</button>${waLink(c)}${!c.apodo ? '<span class="sub">Cargá "Cómo llamarlo" en el perfil para completar el nombre solo.</span>' : ''}</div></div>`, false)}
+
+  ${sec('compras', `Compras<span class="count">${compras.length}</span>`, 'Web y minorista no suman al mínimo',
+    compras.length ? `<ul class="hist">${compras.map(p => { const i = (c.compras || []).indexOf(p); return `<li><span class="mono">${fd(p.f)}</span><span>${TIPO_LBL[p.t] ? pill(TIPO_LBL[p.t]) + ' ' : ''}${esc(p.n || '')}${compraExtra(p)}</span><b class="mono">${money(p.m)}</b><span style="white-space:nowrap"><button class="x" data-act="edit-compra" data-i="${i}" aria-label="Editar compra" title="Editar">✎</button><button class="x" data-act="del-compra" data-i="${i}" aria-label="Borrar compra" title="Borrar">✕</button></span></li>`; }).join('')}</ul>` : '<div class="sub">Sin compras cargadas.</div>', true)}
+
+  ${drawerCC(d)}
 
   ${drawerArticulos(d)}
 
-  <section class="card"><div class="card-h"><h2>Compras<span class="count">${compras.length}</span></h2><span class="hint">Web y minorista no suman al mínimo</span></div><div class="card-b">
-    ${compras.length ? `<ul class="hist">${compras.map(p => { const i = (c.compras || []).indexOf(p); return `<li><span class="mono">${fd(p.f)}</span><span>${TIPO_LBL[p.t] ? pill(TIPO_LBL[p.t]) + ' ' : ''}${esc(p.n || '')}${compraExtra(p)}</span><b class="mono">${money(p.m)}</b><span style="white-space:nowrap"><button class="x" data-act="edit-compra" data-i="${i}" aria-label="Editar compra" title="Editar">✎</button><button class="x" data-act="del-compra" data-i="${i}" aria-label="Borrar compra" title="Borrar">✕</button></span></li>`; }).join('')}</ul>` : '<div class="sub">Sin compras cargadas.</div>'}</div></section>
+  ${sec('contactos', `Historial de contactos<span class="count">${d.contactos.length}</span>`, c.primerContacto ? `Primer contacto ${fd(c.primerContacto)}` : '',
+    d.contactos.length ? `<ul class="hist">${d.contactos.slice().reverse().map(x => `<li style="grid-template-columns:74px minmax(0,1fr)"><span class="mono">${fd(x.f)}</span><span>${esc(x.n)}</span></li>`).join('')}</ul>` : '<div class="sub">Todavía no se lo contactó desde la cartera.</div>', false)}
 
-  <section class="card"><div class="card-h"><h2>Contactos<span class="count">${d.contactos.length}</span></h2>${c.primerContacto ? `<span class="hint">Primer contacto ${fd(c.primerContacto)}</span>` : ''}</div><div class="card-b">
-    ${d.contactos.length ? `<ul class="hist">${d.contactos.slice().reverse().map(x => `<li style="grid-template-columns:74px minmax(0,1fr)"><span class="mono">${fd(x.f)}</span><span>${esc(x.n)}</span></li>`).join('')}</ul>` : '<div class="sub">Todavía no se lo contactó desde la cartera.</div>'}
-    ${c.notas ? `<div style="margin-top:8px" class="sub"><b>Notas:</b> ${esc(c.notas)}</div>` : ''}</div></section>
-
-  <details class="card" ${S.perfilOpen ? 'open' : ''} id="perfil-det"><summary class="card-h"><h2>Perfil y condiciones</h2><span class="hint">Preferencias, descuento y forma de pago</span></summary><div class="card-b">
+  ${sec('perfil', 'Perfil y condiciones', 'Datos, descuento, forma de pago y marcas', `
     <form class="grid" data-form="perfil">
       <label class="f full">Nombre / razón social${inp('nombre', c.nombre)}</label>
       <label class="f">Cómo llamarlo${inp('apodo', c.apodo, 'text', 'Ej.: Cris')}</label>
@@ -1451,10 +1471,10 @@ function renderDrawer() {
       <label class="chk"><input type="checkbox" name="nuevo" ${c.nuevo ? 'checked' : ''}> Cliente nuevo (meta: clientes nuevos)</label>
       <label class="chk"><input type="checkbox" name="volverMay" ${c.volverMay ? 'checked' : ''}> Pasó a comprar como minorista (meta: vuelven a mayorista)</label>
       <div class="form-actions"><button type="button" class="btn danger" data-act="del-cliente">Borrar cliente</button><button class="btn primary">Guardar cambios</button></div>
-    </form></div></details>`;
+    </form>`, false)}`;
 }
 function openDrawer(id) {
-  S.open = id; S.dirty = false; S.tpl = null; S.perfilOpen = false;
+  S.open = id; S.dirty = false; S.tpl = null; S.perfilOpen = false; S.fs = {};
   renderDrawer();
   $('#drawer').hidden = false; $('#scrim').hidden = false;
   $('#drawer').scrollTop = 0;
@@ -1689,6 +1709,7 @@ document.addEventListener('click', async e => {
   else if (act === 'kb-etapa') { S.kb.etapa = a.dataset.v; S.kb.page = 0; renderEmbudo(); }
   else if (act === 'kb-sort') { const k = a.dataset.k; S.kb.dir = S.kb.sort === k ? -S.kb.dir : (k === 'ticket' || k === 'ult' ? -1 : 1); S.kb.sort = k; S.kb.page = 0; renderEmbudo(); }
   else if (act === 'kb-page') { S.kb.page = Math.max(0, Number(a.dataset.v)); renderEmbudo(); window.scrollTo(0, 0); }
+  else if (act === 'fs-open') { S.fs = S.fs || {}; S.fs[a.dataset.k] = true; const el = document.getElementById('fs-' + a.dataset.k); if (el) { el.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); const f = el.querySelector('input:not([type=date]), select'); if (f) setTimeout(() => f.focus(), 300); } }
   else if (act === 'pend-ok') {
     const c = S.clientes.get(a.dataset.cid); if (!c) return;
     a.disabled = true;
@@ -1751,7 +1772,7 @@ document.addEventListener('keydown', e => {
 }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#modal').hidden) closeModal(); else if (S.open) closeDrawer(); } });
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
-document.addEventListener('toggle', e => { if (e.target.id === 'perfil-det') S.perfilOpen = e.target.open; }, true);
+document.addEventListener('toggle', e => { if (e.target.dataset && e.target.dataset.fs) { S.fs = S.fs || {}; S.fs[e.target.dataset.fs] = e.target.open; } }, true);
 
 // ---------- navegación y render ----------
 function setTab(t) {
