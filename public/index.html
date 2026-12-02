@@ -459,7 +459,9 @@ function derive(id, c) {
 
   // alertas
   const al = [];
-  if (c.fechaProx) {
+  // un seguimiento vencido no se avisa si el cliente compró después de esa fecha o hace poco (COMPRA_RECIENTE días)
+  const segResuelto = !!(c.fechaProx && c.fechaProx < HOY && last && (last.f >= c.fechaProx || dias <= COMPRA_RECIENTE));
+  if (c.fechaProx && !segResuelto) {
     const r = diff(TODAY, pd(c.fechaProx));
     if (r < 0) al.push({ k: 'seg', cls: 'bad', t: `Seguimiento vencido (${fd(c.fechaProx)})`, w: 100 });
     else if (r === 0) al.push({ k: 'seg', cls: 'warn', t: 'Seguimiento hoy', w: 88 });
@@ -508,7 +510,7 @@ function derive(id, c) {
   const vel = !pool ? null : score >= 60 ? 'Rápida' : score >= 40 ? 'Media' : 'Lenta';
 
   return { id, c, compras, may, last, lastMay, dias, diasMay, estado, ticket, total12, ped, cada, cadaCalc, prox, diasProx, minimo, recup, volvio, nuevo,
-    contactos, ultContacto, recontactado, recon, cadaRecontacto, ings, al: al.sort((a, b) => b.w - a.w), atencion, pool, score, why, vel };
+    contactos, ultContacto, recontactado, recon, cadaRecontacto, segResuelto, ings, al: al.sort((a, b) => b.w - a.w), atencion, pool, score, why, vel };
 }
 
 function recompute() {
@@ -737,6 +739,7 @@ const money2 = n => (n == null || isNaN(n)) ? '—' : (n < 0 ? '-' : '') + '$' +
 // Deuda según días sin entregar: menos de 30 sin color, 30 a 60 amarillo, más de 60 rojo
 const atrasoCls = d => d == null || d < 30 ? '' : d <= 60 ? 'warn' : 'bad';
 const saldoTxt = (s, dias) => Math.abs(s) < 0.005 ? pill('Sin saldo') : s > 0 ? `<b class="mono" style="color:${atrasoCls(dias) ? 'var(--' + atrasoCls(dias) + ')' : 'var(--fg)'}">${money2(s)}</b>` : `<b class="mono" style="color:var(--ok)">${money2(-s)} a favor</b>`;
+const COMPRA_RECIENTE = 15; // días: con una compra así de reciente, el seguimiento vencido no se marca
 const MOV_TIPOS = ['Deuda', 'Entrega', 'Ajuste'];
 // Quién puede cargar, editar o borrar movimientos: lo decide Supabase (permitidos.movimientos). Sin ese dato, se permite.
 const puedeMov = () => !(window.CARTERA_PERMISOS && window.CARTERA_PERMISOS.movimientos === false);
@@ -1231,7 +1234,7 @@ const KB_COLS = [
   { k: 'Inactivo', c: '#7b8594', bg: '#eef0f3' },
 ];
 const kbEtapa = c => (KB_COLS.some(x => x.k === c.etapa) ? c.etapa : 'Sin contactar');
-const kbVencido = d => d.c.fechaProx && d.c.fechaProx < HOY;
+const kbVencido = d => !!(d.c.fechaProx && d.c.fechaProx < HOY && !d.segResuelto);
 const kbHoy = d => d.c.fechaProx === HOY;
 const kbSinAccion = d => !d.c.fechaProx && d.c.etapa !== 'Inactivo';
 const MARCA_CLS = ['info', 'ok', 'warn', 'sleep'];
@@ -1388,7 +1391,7 @@ function renderDrawer() {
     c.pendiente ? `<div class="alertbox warn d-row"><span><b>Pedido pendiente</b> · ${esc(c.pendiente)}</span><button class="btn sm" data-act="pend-ok" data-cid="${esc(d.id)}">Ya compró: cerrar pedido</button></div>` : '',
     m && m.estado === 'abierto' ? `<div class="alertbox bad"><b>Mínimo en curso: faltan ${money(m.falta)}</b><span>Lleva ${money(m.suma)} en ${m.n} pedido${m.n > 1 ? 's' : ''} desde el ${fd(m.ini)}. Tiene hasta el ${fd(m.vence)} (${m.rest} días).</span></div>` : '',
     m && m.estado !== 'abierto' ? `<div class="alertbox warn"><b>No completó el mínimo</b><span>Sumó ${money(m.suma)} entre el ${fd(m.ini)} y el ${fd(m.vence)}.</span></div>` : '',
-    c.fechaProx || c.proxAccion ? `<div class="alertbox ${kbVencido(d) ? 'bad' : kbHoy(d) ? 'info' : 'ok'}"><b>Próxima acción${c.fechaProx ? ` · ${kbVencido(d) ? 'vencida el ' : ''}${fd(c.fechaProx)}` : ''}</b><span>${esc(c.proxAccion || 'Sin detalle')}</span></div>` : '',
+    c.fechaProx || c.proxAccion ? `<div class="alertbox ${kbVencido(d) ? 'bad' : kbHoy(d) ? 'info' : 'ok'}"><b>Próxima acción${c.fechaProx ? ` · ${kbVencido(d) ? 'vencida el ' : ''}${fd(c.fechaProx)}` : ''}${d.segResuelto ? ` · ya compró el ${fd(d.last.f)}` : ''}</b><span>${esc(c.proxAccion || 'Sin detalle')}</span></div>` : '',
   ].join('');
   const chipsAl = d.al.filter(a => ['repo', 'ing', 'recon'].includes(a.k)).map(a => pill(a.t, a.cls)).join('');
 
