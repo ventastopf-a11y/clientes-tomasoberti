@@ -1638,8 +1638,8 @@ function renderEmbudoStatic() {
     ${chip('venc', 'Vencidos', A.filter(kbVencido).length, 'bad')}
     ${chip('hoy', 'Para hoy', A.filter(kbHoy).length, 'info')}
     ${chip('sin', 'Sin próxima acción', A.filter(kbSinAccion).length, 'warn')}
-    ${lista ? `<select id="kb-estado" aria-label="Estado"><option value="">Todos los estados</option>${ESTADOS.map(v => `<option${v === k.estado ? ' selected' : ''}>${v}</option>`).join('')}</select>`
-      : `<select id="kb-orden" aria-label="Orden en columna">${[['prioridad', 'Orden en columna: Prioridad'], ['ticket', 'Orden en columna: Monto última compra'], ['compra', 'Orden en columna: Última compra'], ['nombre', 'Orden en columna: Nombre']].map(([v, t]) => `<option value="${v}"${v === k.orden ? ' selected' : ''}>${t}</option>`).join('')}</select>
+    <select id="kb-estado" aria-label="Estado"><option value="">Todos los estados</option>${ESTADOS.map(v => `<option${v === k.estado ? ' selected' : ''}>${v}</option>`).join('')}</select>
+    ${lista ? '' : `<select id="kb-orden" aria-label="Orden en columna">${[['prioridad', 'Orden en columna: Prioridad'], ['ticket', 'Orden en columna: Monto última compra'], ['compra', 'Orden en columna: Última compra'], ['nombre', 'Orden en columna: Nombre']].map(([v, t]) => `<option value="${v}"${v === k.orden ? ' selected' : ''}>${t}</option>`).join('')}</select>
       <select id="kb-mostrar" aria-label="Tarjetas por columna">${[4, 6, 10, 20].map(n => `<option value="${n}"${n === k.mostrar ? ' selected' : ''}>Mostrar ${n} por columna</option>`).join('')}</select>`}
     <span class="seg" role="group" aria-label="Vista"><button data-act="kb-vista" data-v="tablero" aria-pressed="${!lista}">Tablero</button><button data-act="kb-vista" data-v="lista" aria-pressed="${lista}">Lista</button></span>
   </div>`;
