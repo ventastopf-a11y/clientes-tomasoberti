@@ -1548,6 +1548,14 @@ const KB_COLS = [
   { k: 'Compró', c: '#1b7343', bg: '#e2f2e8' },
   { k: 'Inactivo', c: '#7b8594', bg: '#eef0f3' },
 ];
+// el tablero y las pestañas de la lista se arman por estado (días desde la última compra)
+const EST_COLS = [
+  { k: 'Activo', c: '#1b7343' },
+  { k: 'En riesgo', c: '#c98a00' },
+  { k: 'Inactivo', c: '#c0392b' },
+  { k: 'Sin dato', c: '#7b8594' },
+];
+const ETAPA_CLS = { 'Sin contactar': '', 'Contactado': 'warn', 'Interesado': 'info', 'Compró': 'ok', 'Inactivo': 'sleep' };
 const kbEtapa = c => (KB_COLS.some(x => x.k === c.etapa) ? c.etapa : 'Sin contactar');
 const kbVencido = d => !!(d.c.fechaProx && d.c.fechaProx < HOY && !d.segResuelto);
 const kbHoy = d => d.c.fechaProx === HOY;
@@ -1581,12 +1589,12 @@ function modalContactado(cid) {
 }
 function renderEmbudoLista() {
   const k = S.kb, q = norm(k.q);
-  const base = all().filter(d => (!k.estado || d.estado === k.estado) && (!k.zona || d.c.zona === k.zona)
+  const base = all().filter(d => (!k.zona || d.c.zona === k.zona)
     && (!q || norm([d.c.nombre, d.c.marcas, d.c.espera, d.c.notas, d.c.proxAccion].join(' ')).includes(q))
     && (!k.chip || (k.chip === 'hoy' ? kbHoy(d) : k.chip === 'venc' ? kbVencido(d) : kbSinAccion(d))));
-  const tab = (v, t, L, col) => `<button class="kb-tab${k.etapa === v ? ' on' : ''}" data-act="kb-etapa" data-v="${esc(v)}" style="--kc:${col}"><b>${esc(t)}</b><span>${L.length} · ${money(L.reduce((s, d) => s + (d.ticket || 0), 0))}</span></button>`;
-  const tabs = tab('', 'Todas', base, 'var(--fg)') + KB_COLS.map(c => tab(c.k, c.k, base.filter(d => kbEtapa(d.c) === c.k), c.c)).join('');
-  const L = base.filter(d => !k.etapa || kbEtapa(d.c) === k.etapa);
+  const tab = (v, t, L, col) => `<button class="kb-tab${k.estado === v ? ' on' : ''}" data-act="kb-etapa" data-v="${esc(v)}" style="--kc:${col}"><b>${esc(t)}</b><span>${L.length} · ${money(L.reduce((s, d) => s + (d.ticket || 0), 0))}</span></button>`;
+  const tabs = tab('', 'Todos', base, 'var(--fg)') + EST_COLS.map(c => tab(c.k, c.k, base.filter(d => d.estado === c.k), c.c)).join('');
+  const L = base.filter(d => !k.estado || d.estado === k.estado);
   const key = KB_SORT[k.sort] || KB_SORT.prox, dir = k.dir || 1;
   L.sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * dir || String(a.c.nombre).localeCompare(String(b.c.nombre)); });
   const size = k.size || 20, pages = Math.max(1, Math.ceil(L.length / size)), page = Math.min(k.page || 0, pages - 1);
@@ -1607,7 +1615,7 @@ function renderEmbudoLista() {
       <td class="kb-prox">${prox}${c.proxAccion ? `<div class="sub">${esc(c.proxAccion)}</div>` : ''}</td>
       <td class="kb-btns">${waLink(c)}<button class="btn sm" data-act="copy-sug" data-cid="${esc(d.id)}" title="Copiar el mensaje sugerido">Mensaje</button></td></tr>`;
   };
-  $('#tab-dyn').innerHTML = `<nav class="kb-tabs" aria-label="Etapas">${tabs}</nav>
+  $('#tab-dyn').innerHTML = `<nav class="kb-tabs" aria-label="Estados">${tabs}</nav>
     <section class="card"><div class="tbl-wrap"><table class="kb-table">
       <thead><tr>${th('cliente', 'Cliente')}${th('etapa', 'Etapa')}${th('salud', 'Estado')}${th('marcas', 'Marcas')}${th('ticket', 'Últ. compra $', 1)}${th('ult', 'Último movimiento', 1)}${th('prox', 'Próxima acción')}<th></th></tr></thead>
       <tbody>${vis.map(row).join('') || '<tr><td colspan="8" class="empty">Ningún cliente con estos filtros.</td></tr>'}</tbody></table></div>
@@ -1626,7 +1634,7 @@ const KB_ORDEN = {
 };
 function kbFiltrados() {
   const k = S.kb, q = norm(k.q);
-  return all().filter(d => (!k.estado || d.estado === k.estado) && (!k.zona || d.c.zona === k.zona)
+  return all().filter(d => (!k.zona || d.c.zona === k.zona)
     && (!q || norm([d.c.nombre, d.c.marcas, d.c.espera, d.c.notas, d.c.proxAccion].join(' ')).includes(q))
     && (!k.chip || (k.chip === 'hoy' ? kbHoy(d) : k.chip === 'venc' ? kbVencido(d) : kbSinAccion(d))));
 }
@@ -1638,7 +1646,6 @@ function renderEmbudoStatic() {
     ${chip('venc', 'Vencidos', A.filter(kbVencido).length, 'bad')}
     ${chip('hoy', 'Para hoy', A.filter(kbHoy).length, 'info')}
     ${chip('sin', 'Sin próxima acción', A.filter(kbSinAccion).length, 'warn')}
-    <select id="kb-estado" aria-label="Estado"><option value="">Todos los estados</option>${ESTADOS.map(v => `<option${v === k.estado ? ' selected' : ''}>${v}</option>`).join('')}</select>
     ${lista ? '' : `<select id="kb-orden" aria-label="Orden en columna">${[['prioridad', 'Orden en columna: Prioridad'], ['ticket', 'Orden en columna: Monto última compra'], ['compra', 'Orden en columna: Última compra'], ['nombre', 'Orden en columna: Nombre']].map(([v, t]) => `<option value="${v}"${v === k.orden ? ' selected' : ''}>${t}</option>`).join('')}</select>
       <select id="kb-mostrar" aria-label="Tarjetas por columna">${[4, 6, 10, 20].map(n => `<option value="${n}"${n === k.mostrar ? ' selected' : ''}>Mostrar ${n} por columna</option>`).join('')}</select>`}
     <span class="seg" role="group" aria-label="Vista"><button data-act="kb-vista" data-v="tablero" aria-pressed="${!lista}">Tablero</button><button data-act="kb-vista" data-v="lista" aria-pressed="${lista}">Lista</button></span>
@@ -1647,24 +1654,24 @@ function renderEmbudoStatic() {
 function kbCard(d) {
   const c = d.c;
   const linea = kbVencido(d) ? `<div class="kb-venc">Vencido · ${fd(c.fechaProx)}</div>` : kbHoy(d) ? `<div class="kb-hoy">Hoy · ${esc(c.proxAccion || 'seguimiento')}</div>` : c.fechaProx ? `<div class="muted kb-l">Próxima: ${fd(c.fechaProx)}</div>` : '';
-  return `<article class="kb-card" draggable="true" data-open="${esc(d.id)}" data-cid="${esc(d.id)}" title="${esc(c.proxAccion || '')}">
+  return `<article class="kb-card" data-open="${esc(d.id)}" data-cid="${esc(d.id)}" title="${esc(c.proxAccion || '')}">
     <div class="kb-name">${esc(c.nombre)}</div>
-    <div class="kb-l">${estadoPill(d)} <b class="mono">${c.pendiente ? 'Pedido pendiente' : d.ticket ? money(d.ticket) : '<span class="muted">Sin compras</span>'}</b></div>
+    <div class="kb-l">${pill(kbEtapa(c), ETAPA_CLS[kbEtapa(c)])} <b class="mono">${c.pendiente ? 'Pedido pendiente' : d.ticket ? money(d.ticket) : '<span class="muted">Sin compras</span>'}</b></div>
     ${linea}
   </article>`;
 }
 function renderEmbudo() {
   if (S.kb.vista === 'lista') { renderEmbudoLista(); return; }
   const k = S.kb, base = kbFiltrados(), n = k.mostrar || 6, orden = KB_ORDEN[k.orden] || KB_ORDEN.prioridad;
-  $('#tab-dyn').innerHTML = `<div class="kb">${KB_COLS.map(col => {
-    const L = base.filter(d => kbEtapa(d.c) === col.k).sort(orden);
-    return `<section class="kb-col" data-etapa="${esc(col.k)}" style="--kc:${col.c}">
+  $('#tab-dyn').innerHTML = `<div class="kb">${EST_COLS.map(col => {
+    const L = base.filter(d => d.estado === col.k).sort(orden);
+    return `<section class="kb-col" data-estado="${esc(col.k)}" style="--kc:${col.c}">
       <header class="kb-h"><div><b>${esc(col.k)}</b><span class="mono">${moneyCorto(L.reduce((s, d) => s + (d.ticket || 0), 0))} en últimas compras</span></div><b class="mono">${L.length}</b></header>
-      <div class="kb-list">${L.slice(0, n).map(kbCard).join('') || '<div class="kb-empty">Arrastrá un cliente acá</div>'}
+      <div class="kb-list">${L.slice(0, n).map(kbCard).join('') || '<div class="kb-empty">Ningún cliente</div>'}
       ${L.length > n ? `<button class="kb-mas" data-act="kb-verlista" data-v="${esc(col.k)}">+ ${L.length - n} más · ver en lista</button>` : ''}</div>
     </section>`;
   }).join('')}</div>
-  <p class="sub" style="margin:10px 0 0">Arrastrá una tarjeta para moverla de etapa. Cada columna muestra lo más urgente arriba; el resto se abre en lista.</p>`;
+  <p class="sub" style="margin:10px 0 0">Columnas por días desde la última compra: Activo hasta ${S.cfg.eAct}, En riesgo hasta ${S.cfg.eRiesgo}, Inactivo más de ${S.cfg.eRiesgo}. Cada columna muestra lo más urgente arriba; la etapa se cambia en la vista Lista.</p>`;
 }
 async function kbMover(cid, etapa) {
   const c = S.clientes.get(cid); if (!c || !etapa) return;
@@ -2073,8 +2080,8 @@ document.addEventListener('click', async e => {
   else if (act === 'kb-chip') { S.kb.chip = a.dataset.v; S.kb.page = 0; renderEmbudoStatic(); renderEmbudo(); }
   else if (act === 'kb-contacto') modalContactado(a.dataset.cid);
   else if (act === 'kb-vista') { S.kb.vista = a.dataset.v; S.kb.page = 0; renderEmbudoStatic(); renderEmbudo(); }
-  else if (act === 'kb-verlista') { S.kb.vista = 'lista'; S.kb.etapa = a.dataset.v; S.kb.page = 0; renderEmbudoStatic(); renderEmbudo(); window.scrollTo(0, 0); }
-  else if (act === 'kb-etapa') { S.kb.etapa = a.dataset.v; S.kb.page = 0; renderEmbudo(); }
+  else if (act === 'kb-verlista') { S.kb.vista = 'lista'; S.kb.estado = a.dataset.v; S.kb.page = 0; renderEmbudoStatic(); renderEmbudo(); window.scrollTo(0, 0); }
+  else if (act === 'kb-etapa') { S.kb.estado = a.dataset.v; S.kb.page = 0; renderEmbudo(); }
   else if (act === 'kb-sort') { const k = a.dataset.k; S.kb.dir = S.kb.sort === k ? -S.kb.dir : (k === 'ticket' || k === 'ult' ? -1 : 1); S.kb.sort = k; S.kb.page = 0; renderEmbudo(); }
   else if (act === 'kb-page') { S.kb.page = Math.max(0, Number(a.dataset.v)); renderEmbudo(); window.scrollTo(0, 0); }
   else if (act === 'fs-open') { S.fs = S.fs || {}; S.fs[a.dataset.k] = true; const el = document.getElementById('fs-' + a.dataset.k); if (el) { el.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); const f = el.querySelector('input:not([type=date]), select'); if (f) setTimeout(() => f.focus(), 300); } }
