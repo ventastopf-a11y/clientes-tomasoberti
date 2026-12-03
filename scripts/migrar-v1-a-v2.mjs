@@ -24,7 +24,7 @@ const clientesV1 = R.clientes || {};
 const hoy = new Date().toISOString().slice(0, 10);
 const h = s => createHash('sha1').update(s).digest('hex').slice(0, 12);
 const txt = v => (v == null ? '' : String(v)).trim();
-const num = v => { const n = Number(v); return Number.isFinite(n) ? n : null; };
+const num = v => { if (v == null || String(v).trim() === '') return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
 const fecha = v => (/^\d{4}-\d{2}-\d{2}$/.test(txt(v)) ? txt(v) : null);
 const fd = f => f.split('-').reverse().join('/');
 const pesos = n => '$' + Math.round(n || 0).toLocaleString('es-AR');
