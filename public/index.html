@@ -384,7 +384,7 @@ const TPL = [
 ];
 
 // ---------- estado ----------
-const S = { clientes: new Map(), ingresos: [], movs: [], prosp: [], viajes: [], falta: {}, pf: { etapa: 'activos', q: '' }, cfg: { ...DEF }, cfgVer: false, loaded: { c: false, i: false, m: false },
+const S = { clientes: new Map(), ingresos: [], movs: [], prosp: [], viajes: [], falta: {}, pf: { etapa: 'En curso', q: '' }, cfg: { ...DEF }, cfgVer: false, loaded: { c: false, i: false, m: false },
   cc: { q: '', ver: 'todos', sort: 'saldo' }, mv: { q: '', tipo: '', desde: '', hasta: '', viejos: false }, tab: 'hoy', open: null, dirty: false, tpl: null,
   f: { q: '', camp: '', estado: '', pago: '', zona: '', alerta: '', sort: 'atencion' }, rec: { vel: '', est: '' }, kb: { q: '', estado: '', zona: '', chip: '', etapa: '', sort: 'prox', dir: 1, page: 0, size: 20, vista: 'tablero', orden: 'prioridad', mostrar: 6 } };
 const D = new Map();
@@ -722,11 +722,14 @@ function renderIngresos() {
 }
 
 // ---------- pestaña Prospectos: estudios y tatuadores que todavía no nos compran ----------
-const P_ETAPAS = ['Sin contactar', 'Contactado', 'Respondió', 'Interesado', 'Cliente', 'Descartado'];
-const P_CLS = { 'Sin contactar': '', 'Contactado': 'info', 'Respondió': 'info', 'Interesado': 'warn', 'Cliente': 'ok', 'Descartado': 'bad' };
+// En curso = cargado o en charla todavía sin mensaje enviado; Contactado = ya se le escribió
+const P_ETAPAS = ['En curso', 'Contactado', 'Cliente', 'Descartado'];
+const P_CLS = { 'En curso': 'warn', 'Contactado': 'info', 'Cliente': 'ok', 'Descartado': 'bad' };
+// etapas de la primera versión: se leen con las nuevas
+const P_VIEJAS = { 'Sin contactar': 'En curso', 'Respondió': 'Contactado', 'Interesado': 'Contactado' };
 const P_CANALES = ['', 'Instagram', 'Referido', 'Minorista que compra seguido', 'Viaje de Tomás', 'Convención', 'Sponsor Inkplay', 'Otro'];
 const P_TIPOS = ['', 'Estudio', 'Tatuador/a', 'Casa de insumos', 'Piercer', 'Micropigmentación'];
-const pEtapa = p => p.etapa || 'Sin contactar';
+const pEtapa = p => P_VIEJAS[p.etapa] || p.etapa || 'En curso';
 const pAbierto = p => !['Cliente', 'Descartado'].includes(pEtapa(p));
 const pUlt = p => (p.contactos || []).map(x => x.f).sort().at(-1) || null;
 const lunes = () => iso(addD(TODAY, -((TODAY.getDay() + 6) % 7)));
@@ -763,14 +766,13 @@ function renderProsp() {
   if (S.falta.prospectos) { $('#tab-dyn').innerHTML = faltaTabla('prospectos'); return; }
   const P = S.prosp, meta = Number(S.cfg.metaProsp) || 10;
   const cnt = e => P.filter(p => pEtapa(p) === e).length;
-  const abiertos = P.filter(pAbierto);
   const clientes = P.filter(p => p.etapa === 'Cliente' && p.clienteF && inPeriod(p.clienteF)).length;
   const f = S.pf, q = norm(f.q);
   const vence = p => !!(p.fechaProx && p.fechaProx <= HOY);
-  const rows = P.filter(p => f.etapa === 'activos' ? pAbierto(p) : f.etapa === 'todos' || pEtapa(p) === f.etapa)
+  const rows = P.filter(p => pEtapa(p) === f.etapa)
     .filter(p => !q || norm([p.nombre, p.contacto, p.ciudad, p.zona, p.ig, p.notas, p.canal, p.refiere].join(' ')).includes(q))
     .sort((a, b) => vence(b) - vence(a) || String(a.fechaProx || '9').localeCompare(String(b.fechaProx || '9')) || String(pUlt(a) || '').localeCompare(String(pUlt(b) || '')) || String(a.nombre).localeCompare(String(b.nombre)));
-  const tabs = [['activos', `En curso (${abiertos.length})`], ...P_ETAPAS.map(e => [e, `${e} (${cnt(e)})`]), ['todos', `Todos (${P.length})`]];
+  const tabs = P_ETAPAS.map(e => [e, `${e} (${cnt(e)})`]);
   const tr = p => {
     const u = pUlt(p), n = (p.contactos || []).length, lugar = p.ciudad || String(p.zona || '').replace(' (CABA/GBA)', '');
     return `<tr><td><b>${esc(p.nombre)}</b><div class="sub">${[p.tipo, lugar].filter(Boolean).map(esc).join(' · ') || 'Sin zona'}${igUser(p.ig) ? ' · @' + esc(igUser(p.ig)) : ''}</div></td>
@@ -780,7 +782,7 @@ function renderProsp() {
       <td>${p.fechaProx ? pill((p.fechaProx < HOY ? 'Vencido ' : p.fechaProx === HOY ? 'Hoy ' : '') + fd(p.fechaProx), p.fechaProx < HOY ? 'bad' : p.fechaProx === HOY ? 'warn' : '') : ''}${p.proxAccion ? `<div class="sub">${esc(p.proxAccion)}</div>` : p.fechaProx ? '' : '<span class="muted">—</span>'}</td>
       <td><div class="p-acts">${prospLinks(p)}<button class="btn sm" data-act="prosp-copy" data-pid="${esc(p.id)}" title="Copiar el mensaje de presentación">Mensaje</button>${pAbierto(p) ? `<button class="btn sm primary" data-act="prosp-cont" data-pid="${esc(p.id)}">Contactado</button><button class="btn sm" data-act="prosp-cli" data-pid="${esc(p.id)}" title="Compró: crear la ficha de cliente">Pasar a cliente</button>` : ''}${p.clienteId && S.clientes.has(p.clienteId) ? `<button class="btn sm" data-open="${esc(p.clienteId)}">Ver ficha</button>` : ''}<button class="btn sm ghost" data-act="prosp-edit" data-pid="${esc(p.id)}">Editar</button></div></td></tr>`;
   };
-  $('#tab-dyn').innerHTML = `<div class="kpis">${kpiTile('Contactados esta semana', prospSemana(), meta)}${kpiTile('En curso', abiertos.length)}${kpiTile('Interesados', cnt('Interesado'))}${kpiTile('Pasaron a cliente', clientes)}</div>
+  $('#tab-dyn').innerHTML = `<div class="kpis">${kpiTile('Contactados esta semana', prospSemana(), meta)}${kpiTile('En curso', cnt('En curso'))}${kpiTile('Contactados', cnt('Contactado'))}${kpiTile('Pasaron a cliente', clientes)}</div>
     <div class="filters" style="margin-top:12px"><span class="seg" role="group" aria-label="Etapa">${tabs.map(([v, t]) => `<button data-act="pf-etapa" data-v="${esc(v)}" aria-pressed="${f.etapa === v}">${esc(t)}</button>`).join('')}</span></div>
     <section class="card"><div class="card-h"><h2>Prospectos<span class="count">${rows.length}</span></h2><span class="hint">Primer mensaje y un recordatorio a la semana. Los que compran pasan a cliente nuevo y cuentan para la meta.</span></div>
     <div class="tbl-wrap"><table><thead><tr><th>Prospecto</th><th>Cómo llegamos</th><th>Etapa</th><th style="text-align:right">Último contacto</th><th>Próxima acción</th><th></th></tr></thead>
@@ -789,7 +791,7 @@ function renderProsp() {
 function modalProspCont(pid) {
   const p = S.prosp.find(x => x.id === pid); if (!p) return;
   S.pCont = pid;
-  const primero = pEtapa(p) === 'Sin contactar';
+  const primero = pEtapa(p) === 'En curso';
   openModal(`<h2>Contacto con ${esc(p.nombre)}</h2><form class="grid" data-form="prosp-cont">
     <label class="f">Fecha<input type="date" name="f" value="${HOY}" required></label>
     <label class="f">Etapa<select name="etapa">${opts(P_ETAPAS.filter(e => e !== 'Cliente'), primero ? 'Contactado' : pEtapa(p))}</select></label>
@@ -812,9 +814,9 @@ function modalProspEdit(pid) {
 function prospHoy() {
   if (S.falta.prospectos || !S.prosp.length) return '';
   const due = S.prosp.filter(p => pAbierto(p) && p.fechaProx && p.fechaProx <= HOY).sort((a, b) => a.fechaProx.localeCompare(b.fechaProx));
-  const sinC = S.prosp.filter(p => pEtapa(p) === 'Sin contactar').length, meta = Number(S.cfg.metaProsp) || 10;
+  const sinC = S.prosp.filter(p => pEtapa(p) === 'En curso').length, meta = Number(S.cfg.metaProsp) || 10;
   const row = p => `<li><div class="main"><b>${esc(p.nombre)}</b><span class="sub">${esc(p.proxAccion || 'Seguimiento')} · ${p.fechaProx < HOY ? 'vencido el ' : ''}${fd(p.fechaProx)}</span></div><div class="side">${pill(pEtapa(p), P_CLS[pEtapa(p)])}${prospLinks(p)}<button class="btn sm primary" data-act="prosp-cont" data-pid="${esc(p.id)}">Contactado</button></div></li>`;
-  return `<section class="sec"><div class="sec-h"><span class="sec-n">3</span><div><h2>Prospectos</h2><p>Esta semana: ${prospSemana()} de ${meta} contactados · ${sinC} sin contactar · <button class="linkbtn" data-tab="prospectos">Ver todos</button></p></div></div>
+  return `<section class="sec"><div class="sec-h"><span class="sec-n">3</span><div><h2>Prospectos</h2><p>Esta semana: ${prospSemana()} de ${meta} contactados · ${sinC} en curso · <button class="linkbtn" data-tab="prospectos">Ver todos</button></p></div></div>
     <section class="card">${list(due, row, 'No hay seguimientos de prospectos para hoy.', 8, 'pros-hoy')}</section></section>`;
 }
 
@@ -893,7 +895,7 @@ async function viajeMarcar(a) {
   } else {
     const p = S.prosp.find(x => x.id === id); if (!p) return;
     const data = { contactos: [...(p.contactos || []), cont] };
-    if (pEtapa(p) === 'Sin contactar') data.etapa = 'Contactado';
+    if (pEtapa(p) === 'En curso') data.etapa = 'Contactado';
     await write(() => db.collection('prospectos').doc(id).update(data), visita ? 'Visita registrada' : 'Aviso registrado');
   }
 }
@@ -1968,7 +1970,7 @@ document.addEventListener('submit', async e => {
       }
     } else if (kind === 'prosp-new') {
       const id = 'p-' + slug(o.nombre) + '-' + Math.random().toString(36).slice(2, 6);
-      if (await write(() => db.collection('prospectos').doc(id).set({ ...pickProsp(o), etapa: 'Sin contactar', contactos: [], fechaProx: null, proxAccion: '', creado: HOY }), 'Prospecto guardado')) form.reset();
+      if (await write(() => db.collection('prospectos').doc(id).set({ ...pickProsp(o), etapa: 'En curso', contactos: [], fechaProx: null, proxAccion: '', creado: HOY }), 'Prospecto guardado')) form.reset();
     } else if (kind === 'prosp-edit' && S.pEdit) {
       if (o.etapa === 'Cliente') { const p = S.prosp.find(x => x.id === S.pEdit); if (p && !p.clienteId) { toast('Para pasarlo a cliente usá el botón "Pasar a cliente": así se crea su ficha.', true); return; } }
       if (await write(() => db.collection('prospectos').doc(S.pEdit).update({ ...pickProsp(o), etapa: o.etapa, fechaProx: o.fechaProx || null, proxAccion: o.proxAccion }), 'Prospecto guardado')) { S.pEdit = null; closeModal(); }
