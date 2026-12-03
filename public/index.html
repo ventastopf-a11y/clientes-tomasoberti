@@ -82,6 +82,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .kb-monto { font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .kb-accion { font-size: 12px; color: var(--muted); }
 .kb-foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; flex-wrap: wrap; }
+.p-acts { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+.p-acts .btn, .p-acts .wa { white-space: nowrap; }
 .kb-acts { display: flex; gap: 6px; align-items: center; }
 .kb-mover { font-size: 11.5px; padding: 2px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); max-width: 92px; }
 .kb-venc { color: var(--bad); font-weight: 600; }
@@ -260,8 +262,8 @@ details.card[open] > summary h2::after { content: " –"; }
 .modal-in h2 { font-size: 18px; }
 #toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 70; background: var(--fg); color: var(--surface); padding: 9px 16px; border-radius: 20px; font-weight: 500; font-size: 13px; max-width: calc(100% - 32px); }
 #toast.err { background: var(--bad); color: #fff; }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-.seg button { border: 0; background: var(--surface); padding: 6px 10px; cursor: pointer; font-size: 12.5px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+.seg button { border: 0; background: var(--surface); padding: 6px 10px; cursor: pointer; font-size: 12.5px; white-space: nowrap; flex: none; }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
 .ing-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: baseline; }
 .grp { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; padding: 10px 14px 4px; }
@@ -302,9 +304,11 @@ details.card[open] > summary h2::after { content: " –"; }
     <button data-tab="hoy" aria-selected="true"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Hoy <span class="cnt" id="cnt-hoy" hidden></span></span></button>
     <button data-tab="embudo" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="4" height="8" rx="1"/></svg><span>Embudo</span></button>
     <button data-tab="clientes" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M21 21v-2a4 4 0 0 0-3-3.85M16 3.15a4 4 0 0 1 0 7.7"/></svg><span>Clientes</span></button>
+    <button data-tab="prospectos" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg><span>Prospectos</span></button>
     <button data-tab="cuentas" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg><span>Cuentas corrientes</span></button>
     <button data-tab="movimientos" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v18M3 7l4-4 4 4M17 21V3M21 17l-4 4-4-4"/></svg><span>Movimientos</span></button>
     <button data-tab="ingresos" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg><span>Ingresos</span></button>
+    <button data-tab="viajes" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg><span>Viajes</span></button>
     <button data-tab="resultados" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg><span>Resultados</span></button>
     <button data-tab="ajustes" aria-selected="false"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Ajustes</span></button>
   </nav>
@@ -356,12 +360,13 @@ const PAGO = ['', 'Cuenta corriente', 'Transferencia', 'Efectivo', 'Mixto'];
 const COMO = ['', 'WhatsApp', 'Web', 'Visita de Tomás', 'Retira en local', 'Otro'];
 const ZONAS = ['', 'Buenos Aires (CABA/GBA)', 'Córdoba', 'Rosario', 'Santa Fe', 'Resto del país', 'Exterior'];
 // activo = días sin compra mayorista para contar como recuperado (no es el estado)
-// eFrec/eAct/eRiesgo = estados por días desde la última compra; rc* = cada cuántos días recontactar según el estado
-const DEF = { minimo: 1000000, ventana: 30, activo: 45, riesgo: 90, eFrec: 30, eAct: 60, eRiesgo: 90, rcFrec: 15, rcAct: 30, rcRiesgo: 60, rcPerd: 90, metaRecup: 15, metaVolver: 5, metaNuevos: 10, desde: '2026-11-01', hasta: '2027-02-15' };
+// estados por días desde la última compra: Activo hasta eAct, En riesgo hasta eRiesgo, después Inactivo
+// rc* = cada cuántos días recontactar según el estado (rcPerd es el de Inactivo; se mantiene el nombre por lo guardado en la base)
+const DEF = { minimo: 1000000, ventana: 30, activo: 45, riesgo: 90, eAct: 60, eRiesgo: 90, rcAct: 30, rcRiesgo: 60, rcPerd: 90, metaRecup: 15, metaVolver: 5, metaNuevos: 10, metaProsp: 10, desde: '2026-11-01', hasta: '2027-02-15' };
 const TIPOS = '<option value="mayorista">Mayorista</option><option value="minorista">Minorista</option><option value="web">Página web (minorista)</option>';
 const TIPO_LBL = { minorista: 'Minorista', web: 'Web' };
-const ESTADO_CLS = { 'Frecuente': 'ok', 'Activo': 'info', 'En riesgo': 'warn', 'Perdido': 'bad', 'Sin dato': '' };
-const ESTADOS = ['Frecuente', 'Activo', 'En riesgo', 'Perdido', 'Sin dato'];
+const ESTADO_CLS = { 'Activo': 'ok', 'En riesgo': 'warn', 'Inactivo': 'bad', 'Sin dato': '' };
+const ESTADOS = ['Activo', 'En riesgo', 'Inactivo', 'Sin dato'];
 
 const FIRMA = 'Hola [Nombre], ¿cómo estás? Soy Pauli, de Tomás Oberti Supplies 😊\n';
 const TPL = [
@@ -374,11 +379,12 @@ const TPL = [
   { id: 'dvia', camp: 'Recuperar', ver: 'Viaje de Tomás', txt: FIRMA + 'Tomás va a estar por [CIUDAD] el [FECHA], ¿te viene bien que pase por el estudio?' },
   { id: 'vaho', camp: 'Volver a mayorista', ver: 'Mostrar el ahorro', txt: FIRMA + 'Vi que últimamente venís comprando por minorista y quería comentarte que, si juntás todo en un pedido mayorista, te sale bastante más barato. Si querés te armo una lista con lo que solés usar a precio mayorista y vemos juntos cómo llegar al mínimo. ¿Te la paso?' },
   { id: 'vben', camp: 'Volver a mayorista', ver: 'Con beneficio (OK de Tomás)', txt: FIRMA + 'Para que vuelvas a aprovechar los precios mayoristas, en tu próximo pedido mayorista te ofrecemos [envío bonificado / combo Inkplay], hasta el [FECHA]. ¿Querés que te arme uno con lo que solés llevar?' },
+  { id: 'pros', camp: 'Prospectos', ver: 'Primer mensaje', txt: FIRMA + 'Vi tu trabajo y me encantó. Somos distribuidores de insumos de tatuaje (Inkplay, Butter, VICE y más) y trabajamos con estudios de todo el país con precio mayorista. ¿Te paso la lista de precios y te cuento cómo funciona?' },
   { id: 'rec', camp: 'Todas', ver: 'Recordatorio', txt: 'Hola [Nombre], ¿cómo va? Te escribo de nuevo por si se te pasó el mensaje 😊 [Una línea con el motivo]. Cualquier cosa, acá estoy.' },
 ];
 
 // ---------- estado ----------
-const S = { clientes: new Map(), ingresos: [], movs: [], cfg: { ...DEF }, cfgVer: false, loaded: { c: false, i: false, m: false },
+const S = { clientes: new Map(), ingresos: [], movs: [], prosp: [], viajes: [], falta: {}, pf: { etapa: 'activos', q: '' }, cfg: { ...DEF }, cfgVer: false, loaded: { c: false, i: false, m: false },
   cc: { q: '', ver: 'todos', sort: 'saldo' }, mv: { q: '', tipo: '', desde: '', hasta: '', viejos: false }, tab: 'hoy', open: null, dirty: false, tpl: null,
   f: { q: '', camp: '', estado: '', pago: '', zona: '', alerta: '', sort: 'atencion' }, rec: { vel: '', est: '' }, kb: { q: '', estado: '', zona: '', chip: '', etapa: '', sort: 'prox', dir: 1, page: 0, size: 20, vista: 'tablero', orden: 'prioridad', mostrar: 6 } };
 const D = new Map();
@@ -404,8 +410,8 @@ function derive(id, c) {
   const diasMay = lastMay ? diff(pd(lastMay.f), TODAY) : null;
   let estado;
   if (dias == null) estado = 'Sin dato';
-  else estado = dias <= cfg.eFrec ? 'Frecuente' : dias <= cfg.eAct ? 'Activo' : dias <= cfg.eRiesgo ? 'En riesgo' : 'Perdido';
-  const cadaRecontacto = { 'Frecuente': cfg.rcFrec, 'Activo': cfg.rcAct, 'En riesgo': cfg.rcRiesgo, 'Perdido': cfg.rcPerd }[estado] || null;
+  else estado = dias <= cfg.eAct ? 'Activo' : dias <= cfg.eRiesgo ? 'En riesgo' : 'Inactivo';
+  const cadaRecontacto = { 'Activo': cfg.rcAct, 'En riesgo': cfg.rcRiesgo, 'Inactivo': cfg.rcPerd }[estado] || null;
   const conMonto = may.filter(x => x.m != null);
   const u3 = conMonto.slice(-3);
   // "ticket" = monto de la última compra mayorista (antes era el promedio de las últimas 3)
@@ -427,7 +433,7 @@ function derive(id, c) {
     const d = pd(p.f);
     if (!cyc || d > cyc.fin) cyc = { ini: d, fin: addD(d, cfg.ventana), suma: 0, n: 0, done: false };
     cyc.n++;
-    if (p.m == null) cyc.done = true; else cyc.suma += p.m;
+    if (p.m == null) { cyc.done = true; cyc.sinMonto = true; } else cyc.suma += p.m;
     if (cyc.suma >= cfg.minimo) cyc.done = true;
   }
   let minimo = null;
@@ -437,6 +443,13 @@ function derive(id, c) {
     if (rest >= 0) minimo = { estado: 'abierto', ...base };
     else if (rest >= -30) minimo = { estado: 'vencido', ...base };
   }
+  // el mínimo explicado en la ficha en cualquier situación (no solo cuando falta)
+  const minNoSuman = compras.filter(x => x.t && x.t !== 'mayorista' && diff(pd(x.f), TODAY) <= cfg.ventana).length;
+  let minInfo = null;
+  if (!cyc) minInfo = { cls: 'info', t: 'Mínimo: todavía no hay compras mayoristas', det: `El primer pedido mayorista abre un plazo de ${cfg.ventana} días para llegar a ${money(cfg.minimo)}.` };
+  else if (cyc.done && cyc.fin >= TODAY) minInfo = { cls: 'ok', t: 'Mínimo cumplido', det: `${cyc.sinMonto ? 'Hay una compra sin monto cargado en este ciclo, por eso se toma como cumplido. ' : ''}Sumó ${money(cyc.suma)} en ${cyc.n} pedido${cyc.n > 1 ? 's' : ''} desde el ${fd(cyc.ini)}. Lo que compre hasta el ${fd(cyc.fin)} se suma a este ciclo; el primer pedido después de esa fecha abre uno nuevo.` };
+  else if (cyc.done) minInfo = { cls: 'info', t: 'Mínimo: sin ciclo abierto', det: `El último ciclo (desde el ${fd(cyc.ini)}) llegó al mínimo con ${money(cyc.suma)}. El próximo pedido mayorista abre un plazo nuevo de ${cfg.ventana} días.` };
+  else if (!minimo) minInfo = { cls: 'info', t: 'Mínimo: sin ciclo abierto', det: `El último ciclo (desde el ${fd(cyc.ini)}) cerró sin llegar al mínimo: sumó ${money(cyc.suma)}. El próximo pedido mayorista abre un plazo nuevo de ${cfg.ventana} días.` };
 
   // recuperado: compra mayorista con nosotros después del primer contacto, tras más de `activo` días sin compra mayorista
   const pc = c.primerContacto || null;
@@ -459,6 +472,11 @@ function derive(id, c) {
   const contactos = (c.contactos || []).slice().sort(byF);
   const ultContacto = contactos.at(-1)?.f || pc;
   const recontactado = !!(contactos.length || pc);
+  // máximo dos intentos: mensaje y recordatorio sin respuesta, y pasaron SIN_RESP_DIAS desde el último -> Inactivo
+  // (cuentan los contactos después de la última compra; una visita en persona no cuenta como "sin respuesta")
+  const intentos = contactos.filter(x => !last || x.f > last.f);
+  const sinResp = c.etapa === 'Contactado' && !c.pendiente && intentos.length >= 2 && !intentos.some(x => x.visita)
+    && diff(pd(intentos.at(-1).f), TODAY) >= SIN_RESP_DIAS && !(c.fechaProx && c.fechaProx > HOY);
 
   // ingresos que le interesan
   const hayEspera = norm(c.espera), hayUsa = norm([c.marcas, c.datos].join(' '));
@@ -491,11 +509,11 @@ function derive(id, c) {
   const diasToque = ultToque ? diff(pd(ultToque), TODAY) : null;
   const agendado = c.fechaProx && c.fechaProx >= HOY;
   const recon = cadaRecontacto && diasToque != null && diasToque >= cadaRecontacto && !agendado && c.etapa !== 'Inactivo' ? { dias: diasToque, cada: cadaRecontacto } : null;
-  if (recon) al.push({ k: 'recon', cls: estado === 'Perdido' ? 'bad' : estado === 'En riesgo' ? 'warn' : 'info', t: `Recontactar (${estado.toLowerCase()}, hace ${diasToque} d)`, w: 62 });
+  if (recon) al.push({ k: 'recon', cls: estado === 'Inactivo' ? 'bad' : estado === 'En riesgo' ? 'warn' : 'info', t: `Recontactar (${estado.toLowerCase()}, hace ${diasToque} d)`, w: 62 });
   const atencion = al.reduce((m, a) => Math.max(m, a.w), 0);
 
-  // pestaña Recontactar: clientes en riesgo y perdidos (y los que pasaron a minorista sin compras cargadas)
-  const pool = ['En riesgo', 'Perdido'].includes(estado) || (c.volverMay && dias == null);
+  // pestaña Recontactar: clientes en riesgo e inactivos (y los que pasaron a minorista sin compras cargadas)
+  const pool = ['En riesgo', 'Inactivo'].includes(estado) || (c.volverMay && dias == null);
   let score = 0; const why = [];
   if (pool) {
     const dd = diasMay;
@@ -523,7 +541,7 @@ function derive(id, c) {
   const vel = !pool ? null : score >= 60 ? 'Rápida' : score >= 40 ? 'Media' : 'Lenta';
 
   return { id, c, compras, may, last, lastMay, dias, diasMay, estado, ticket, total12, ped, cada, cadaCalc, prox, diasProx, minimo, recup, volvio, nuevo,
-    contactos, ultContacto, recontactado, recon, cadaRecontacto, segResuelto, ings, al: al.sort((a, b) => b.w - a.w), atencion, pool, score, why, vel };
+    contactos, ultContacto, recontactado, sinResp, minInfo, minNoSuman, recon, cadaRecontacto, segResuelto, ings, al: al.sort((a, b) => b.w - a.w), atencion, pool, score, why, vel };
 }
 
 function recompute() {
@@ -588,7 +606,7 @@ function renderHoy() {
   const recRow = d => `<li><div class="main">${nm(d)}<span class="sub">Último contacto o compra hace ${d.recon.dias} días${d.lastMay ? ` · última mayorista ${fd(d.lastMay.f)}` : ''}${d.ticket ? ` · última compra ${money(d.ticket)}` : ''}</span>${d.pool && d.why.length ? `<span class="chips">${d.why.slice(0, 3).map(w => pill(w)).join('')}</span>` : ''}</div><div class="side">${estadoPill(d)}${d.vel ? pill('Chance ' + d.vel.toLowerCase(), d.vel === 'Rápida' ? 'ok' : d.vel === 'Media' ? 'info' : '') : ''}${acciones(d)}</div></li>`;
   const cuenta = e => recAll.filter(d => d.estado === e).length;
 
-  $('#tab-dyn').innerHTML = respaldoAviso()
+  $('#tab-dyn').innerHTML = respaldoAviso() + viajesHoy()
     + `<section class="metas"><div class="metas-h"><h2>Metas y resultados</h2><span>Del ${fd(S.cfg.desde)} al ${fd(S.cfg.hasta)} · <button class="linkbtn" data-tab="resultados">Ver detalle</button></span></div>${kpis()}</section>`
     + `<div class="destacado">
         <div><b class="num">${venta.length}</b><span>clientes para vender hoy</span></div>
@@ -598,10 +616,10 @@ function renderHoy() {
       </div>`
     + `<section class="sec"><div class="sec-h"><span class="sec-n">1</span><div><h2>Para vender hoy</h2><p>Pedidos sin cerrar, mínimos por completar, seguimientos vencidos, mercadería que esperan y reposiciones. Cada cliente aparece una vez, con todos sus motivos.</p></div></div>
         <section class="card card-main">${list(venta, ventaRow, 'No hay ventas pendientes para hoy.', 15, 'venta')}</section></section>`
-    + `<section class="sec"><div class="sec-h"><span class="sec-n">2</span><div><h2>Recontactar</h2><p>Les toca contacto según su estado (frecuentes c/${S.cfg.rcFrec} d · activos c/${S.cfg.rcAct} d · en riesgo c/${S.cfg.rcRiesgo} d · perdidos c/${S.cfg.rcPerd} d). En riesgo y perdidos van ordenados por chance de volver a comprar.</p></div></div>
-        <div class="filters"><span class="seg" role="group" aria-label="Estado">${[['', `Todos (${recAll.length})`], ...['Frecuente', 'Activo', 'En riesgo', 'Perdido'].map(e => [e, `${e === 'Perdido' ? 'Perdidos' : e === 'Frecuente' ? 'Frecuentes' : e === 'Activo' ? 'Activos' : e} (${cuenta(e)})`])].map(([v, t]) => `<button data-act="hoy-est" data-v="${v}" aria-pressed="${f === v}">${t}</button>`).join('')}</span></div>
+    + `<section class="sec"><div class="sec-h"><span class="sec-n">2</span><div><h2>Recontactar</h2><p>Les toca contacto según su estado (activos c/${S.cfg.rcAct} d · en riesgo c/${S.cfg.rcRiesgo} d · inactivos c/${S.cfg.rcPerd} d). En riesgo e inactivos van ordenados por chance de volver a comprar.</p></div></div>
+        <div class="filters"><span class="seg" role="group" aria-label="Estado">${[['', `Todos (${recAll.length})`], ...['Activo', 'En riesgo', 'Inactivo'].map(e => [e, `${e === 'Activo' ? 'Activos' : e === 'Inactivo' ? 'Inactivos' : e} (${cuenta(e)})`])].map(([v, t]) => `<button data-act="hoy-est" data-v="${v}" aria-pressed="${f === v}">${t}</button>`).join('')}</span></div>
         <section class="card">${list(rec, recRow, 'Nadie para recontactar con este filtro.', 20, 'rec-' + f)}</section></section>`
-;
+    + prospHoy();
 }
 const estadoPillTxt = d => esc(d.estado);
 
@@ -701,6 +719,196 @@ function renderIngresos() {
       ${!pendientes.length ? `<div class="empty">${match.length ? 'Ya avisaste a todos.' : 'Ningún cliente tiene cargada esta marca en "Marcas que usa" o "Le interesa". Revisá cómo está escrita.'}</div>` : ''}
       ${avisados.length ? `<div class="grp">Avisados</div><div class="card-b chips">${avisados.map(x => pill(x.d.c.nombre + ' · ' + fd(av[x.d.id]))).join('')}</div>` : ''}</section>`;
   }).join('');
+}
+
+// ---------- pestaña Prospectos: estudios y tatuadores que todavía no nos compran ----------
+const P_ETAPAS = ['Sin contactar', 'Contactado', 'Respondió', 'Interesado', 'Cliente', 'Descartado'];
+const P_CLS = { 'Sin contactar': '', 'Contactado': 'info', 'Respondió': 'info', 'Interesado': 'warn', 'Cliente': 'ok', 'Descartado': 'bad' };
+const P_CANALES = ['', 'Instagram', 'Referido', 'Minorista que compra seguido', 'Viaje de Tomás', 'Convención', 'Sponsor Inkplay', 'Otro'];
+const P_TIPOS = ['', 'Estudio', 'Tatuador/a', 'Casa de insumos', 'Piercer', 'Micropigmentación'];
+const pEtapa = p => p.etapa || 'Sin contactar';
+const pAbierto = p => !['Cliente', 'Descartado'].includes(pEtapa(p));
+const pUlt = p => (p.contactos || []).map(x => x.f).sort().at(-1) || null;
+const lunes = () => iso(addD(TODAY, -((TODAY.getDay() + 6) % 7)));
+const igUser = u => String(u || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@/, '').replace(/[/?#].*$/, '');
+const prospLinks = p => `${igUser(p.ig) ? `<a class="btn sm" href="https://instagram.com/${encodeURIComponent(igUser(p.ig))}" target="_blank" rel="noopener">Instagram</a>` : ''}${p.tel ? `<a class="wa" href="https://wa.me/${digits(p.tel)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}`;
+// prospectos distintos contactados desde el lunes (la meta es por semana)
+const prospSemana = () => { const L = lunes(); return S.prosp.filter(p => (p.contactos || []).some(x => x.f >= L && x.f <= HOY)).length; };
+const kpiTile = (l, v, meta) => `<div class="kpi"><span class="lbl">${l}</span><span class="val num">${v}${meta ? `<small> / ${meta}</small>` : ''}</span>${meta ? `<div class="bar"><i style="width:${Math.min(100, v / meta * 100)}%"></i></div>` : ''}</div>`;
+const faltaTabla = col => `<div class="card"><div class="empty">Falta crear la tabla <b>${col}</b> en la base. En Supabase → SQL Editor corré la parte "Prospectos y viajes" de <code>supabase/schema.sql</code> y recargá la página.<div class="sub">${esc(S.falta[col] || '')}</div></div></div>`;
+function prospMsg(p) {
+  const nombre = String(p.contacto || '').trim().split(/\s+/)[0] || p.nombre;
+  return TPL.find(x => x.id === 'pros').txt.replaceAll('[Nombre]', nombre);
+}
+const pickProsp = o => ({ nombre: o.nombre, contacto: o.contacto, tipo: o.tipo, zona: o.zona, ciudad: o.ciudad, ig: o.ig, tel: o.tel, canal: o.canal, refiere: o.refiere, notas: o.notas });
+function prospCampos(p) {
+  const i = (n, l, v, ph = '', t = 'text') => `<label class="f">${l}<input type="${t}" name="${n}" value="${esc(v ?? '')}" placeholder="${esc(ph)}"></label>`;
+  return `<label class="f full">Estudio o tatuador<input name="nombre" required value="${esc(p.nombre || '')}"></label>
+    ${i('contacto', 'Persona de contacto', p.contacto, 'Para el saludo del mensaje')}
+    <label class="f">Tipo<select name="tipo">${opts(P_TIPOS, p.tipo || '')}</select></label>
+    <label class="f">Zona<select name="zona">${opts(ZONAS, p.zona || '')}</select></label>
+    ${i('ciudad', 'Ciudad', p.ciudad, 'Ej.: La Plata')}
+    ${i('ig', 'Instagram', p.ig, '@usuario')}
+    ${i('tel', 'Teléfono', p.tel, '+549…', 'tel')}
+    <label class="f">Cómo llegamos<select name="canal">${opts(P_CANALES, p.canal || '')}</select></label>
+    <label class="f">Lo recomendó<input name="refiere" list="dl-todos" value="${esc(p.refiere || '')}" placeholder="Cliente que lo refirió"></label>
+    <label class="f full">Notas<input name="notas" value="${esc(p.notas || '')}" placeholder="Qué marcas usa, cuántos tatuadores, qué busca…"></label>`;
+}
+function renderProspStatic() {
+  $('#tab-static').innerHTML = `<details class="card d-sec" id="p-alta"><summary class="card-h"><h2>Sumar prospecto</h2><span class="hint">Estudio, tatuador o casa de insumos que todavía no nos compra</span></summary>
+    <div class="card-b"><form class="grid" data-form="prosp-new">${prospCampos({})}<div class="form-actions"><button class="btn primary">Guardar prospecto</button></div></form></div></details>
+    <div class="filters"><input type="search" id="pf-q" autocomplete="off" placeholder="Buscar por nombre, ciudad, Instagram o nota" value="${esc(S.pf.q)}"></div>`;
+}
+function renderProsp() {
+  if (S.falta.prospectos) { $('#tab-dyn').innerHTML = faltaTabla('prospectos'); return; }
+  const P = S.prosp, meta = Number(S.cfg.metaProsp) || 10;
+  const cnt = e => P.filter(p => pEtapa(p) === e).length;
+  const abiertos = P.filter(pAbierto);
+  const clientes = P.filter(p => p.etapa === 'Cliente' && p.clienteF && inPeriod(p.clienteF)).length;
+  const f = S.pf, q = norm(f.q);
+  const vence = p => !!(p.fechaProx && p.fechaProx <= HOY);
+  const rows = P.filter(p => f.etapa === 'activos' ? pAbierto(p) : f.etapa === 'todos' || pEtapa(p) === f.etapa)
+    .filter(p => !q || norm([p.nombre, p.contacto, p.ciudad, p.zona, p.ig, p.notas, p.canal, p.refiere].join(' ')).includes(q))
+    .sort((a, b) => vence(b) - vence(a) || String(a.fechaProx || '9').localeCompare(String(b.fechaProx || '9')) || String(pUlt(a) || '').localeCompare(String(pUlt(b) || '')) || String(a.nombre).localeCompare(String(b.nombre)));
+  const tabs = [['activos', `En curso (${abiertos.length})`], ...P_ETAPAS.map(e => [e, `${e} (${cnt(e)})`]), ['todos', `Todos (${P.length})`]];
+  const tr = p => {
+    const u = pUlt(p), n = (p.contactos || []).length, lugar = p.ciudad || String(p.zona || '').replace(' (CABA/GBA)', '');
+    return `<tr><td><b>${esc(p.nombre)}</b><div class="sub">${[p.tipo, lugar].filter(Boolean).map(esc).join(' · ') || 'Sin zona'}${igUser(p.ig) ? ' · @' + esc(igUser(p.ig)) : ''}</div></td>
+      <td>${esc(p.canal || '—')}${p.refiere ? `<div class="sub">Lo recomendó ${esc(p.refiere)}</div>` : ''}</td>
+      <td><select class="kb-mover p-etapa" data-pid="${esc(p.id)}" aria-label="Etapa">${opts(P_ETAPAS, pEtapa(p))}</select></td>
+      <td class="n">${u ? fd(u) : '—'}<div class="sub">${n ? n + (n > 1 ? ' contactos' : ' contacto') : 'Sin contactos'}</div></td>
+      <td>${p.fechaProx ? pill((p.fechaProx < HOY ? 'Vencido ' : p.fechaProx === HOY ? 'Hoy ' : '') + fd(p.fechaProx), p.fechaProx < HOY ? 'bad' : p.fechaProx === HOY ? 'warn' : '') : ''}${p.proxAccion ? `<div class="sub">${esc(p.proxAccion)}</div>` : p.fechaProx ? '' : '<span class="muted">—</span>'}</td>
+      <td><div class="p-acts">${prospLinks(p)}<button class="btn sm" data-act="prosp-copy" data-pid="${esc(p.id)}" title="Copiar el mensaje de presentación">Mensaje</button>${pAbierto(p) ? `<button class="btn sm primary" data-act="prosp-cont" data-pid="${esc(p.id)}">Contactado</button><button class="btn sm" data-act="prosp-cli" data-pid="${esc(p.id)}" title="Compró: crear la ficha de cliente">Pasar a cliente</button>` : ''}${p.clienteId && S.clientes.has(p.clienteId) ? `<button class="btn sm" data-open="${esc(p.clienteId)}">Ver ficha</button>` : ''}<button class="btn sm ghost" data-act="prosp-edit" data-pid="${esc(p.id)}">Editar</button></div></td></tr>`;
+  };
+  $('#tab-dyn').innerHTML = `<div class="kpis">${kpiTile('Contactados esta semana', prospSemana(), meta)}${kpiTile('En curso', abiertos.length)}${kpiTile('Interesados', cnt('Interesado'))}${kpiTile('Pasaron a cliente', clientes)}</div>
+    <div class="filters" style="margin-top:12px"><span class="seg" role="group" aria-label="Etapa">${tabs.map(([v, t]) => `<button data-act="pf-etapa" data-v="${esc(v)}" aria-pressed="${f.etapa === v}">${esc(t)}</button>`).join('')}</span></div>
+    <section class="card"><div class="card-h"><h2>Prospectos<span class="count">${rows.length}</span></h2><span class="hint">Primer mensaje y un recordatorio a la semana. Los que compran pasan a cliente nuevo y cuentan para la meta.</span></div>
+    <div class="tbl-wrap"><table><thead><tr><th>Prospecto</th><th>Cómo llegamos</th><th>Etapa</th><th style="text-align:right">Último contacto</th><th>Próxima acción</th><th></th></tr></thead>
+    <tbody>${rows.map(tr).join('') || `<tr><td colspan="6" class="empty">${P.length ? 'Ningún prospecto con este filtro.' : 'Todavía no hay prospectos. Sumá el primero con "+ Sumar prospecto".'}</td></tr>`}</tbody></table></div></section>`;
+}
+function modalProspCont(pid) {
+  const p = S.prosp.find(x => x.id === pid); if (!p) return;
+  S.pCont = pid;
+  const primero = pEtapa(p) === 'Sin contactar';
+  openModal(`<h2>Contacto con ${esc(p.nombre)}</h2><form class="grid" data-form="prosp-cont">
+    <label class="f">Fecha<input type="date" name="f" value="${HOY}" required></label>
+    <label class="f">Etapa<select name="etapa">${opts(P_ETAPAS.filter(e => e !== 'Cliente'), primero ? 'Contactado' : pEtapa(p))}</select></label>
+    <label class="f full">Qué pasó<input name="n" placeholder="Ej.: mensaje por Instagram · respondió que usa Butter"></label>
+    <label class="f">Próxima acción<input name="proxAccion" value="${(p.contactos || []).length < 1 ? 'Recordatorio' : ''}" placeholder="Ej.: pasarle precios"></label>
+    <label class="f">Para el<input type="date" name="fechaProx" value="${(p.contactos || []).length < 1 ? iso(addD(TODAY, 7)) : ''}"></label>
+    <div class="form-actions"><button type="button" class="btn" data-act="close-modal">Cancelar</button><button class="btn primary">Guardar contacto</button></div></form>`);
+}
+function modalProspEdit(pid) {
+  const p = S.prosp.find(x => x.id === pid); if (!p) return;
+  S.pEdit = pid;
+  const hist = (p.contactos || []).slice().sort(byF).reverse();
+  openModal(`<h2>${esc(p.nombre)}</h2><form class="grid" data-form="prosp-edit">${prospCampos(p)}
+    <label class="f">Etapa<select name="etapa">${opts(P_ETAPAS, pEtapa(p))}</select></label>
+    <label class="f">Próxima acción<input name="proxAccion" value="${esc(p.proxAccion || '')}"></label>
+    <label class="f">Para el<input type="date" name="fechaProx" value="${esc(p.fechaProx || '')}"></label>
+    ${hist.length ? `<div class="full"><div class="grp" style="padding:4px 0">Contactos</div><ul class="rows">${hist.map(x => `<li><div class="main"><b>${fd(x.f)}</b><span class="sub">${esc(x.n || '')}</span></div></li>`).join('')}</ul></div>` : ''}
+    <div class="form-actions"><button type="button" class="btn ghost" data-act="prosp-del" data-pid="${esc(p.id)}">Borrar prospecto</button><button type="button" class="btn" data-act="close-modal">Cancelar</button><button class="btn primary">Guardar</button></div></form>`);
+}
+function prospHoy() {
+  if (S.falta.prospectos || !S.prosp.length) return '';
+  const due = S.prosp.filter(p => pAbierto(p) && p.fechaProx && p.fechaProx <= HOY).sort((a, b) => a.fechaProx.localeCompare(b.fechaProx));
+  const sinC = S.prosp.filter(p => pEtapa(p) === 'Sin contactar').length, meta = Number(S.cfg.metaProsp) || 10;
+  const row = p => `<li><div class="main"><b>${esc(p.nombre)}</b><span class="sub">${esc(p.proxAccion || 'Seguimiento')} · ${p.fechaProx < HOY ? 'vencido el ' : ''}${fd(p.fechaProx)}</span></div><div class="side">${pill(pEtapa(p), P_CLS[pEtapa(p)])}${prospLinks(p)}<button class="btn sm primary" data-act="prosp-cont" data-pid="${esc(p.id)}">Contactado</button></div></li>`;
+  return `<section class="sec"><div class="sec-h"><span class="sec-n">3</span><div><h2>Prospectos</h2><p>Esta semana: ${prospSemana()} de ${meta} contactados · ${sinC} sin contactar · <button class="linkbtn" data-tab="prospectos">Ver todos</button></p></div></div>
+    <section class="card">${list(due, row, 'No hay seguimientos de prospectos para hoy.', 8, 'pros-hoy')}</section></section>`;
+}
+
+// ---------- pestaña Viajes: a quién visitar cuando Tomás viaja ----------
+const vLugar = v => v.ciudad || String(v.zona || '').replace(' (CABA/GBA)', '');
+const vFin = v => v.hasta || v.desde;
+const vRango = v => vFin(v) !== v.desde ? `del ${fd(v.desde)} al ${fd(vFin(v))}` : `el ${fd(v.desde)}`;
+function viajeMsg(v, nombre) {
+  let s = TPL.find(x => x.id === 'dvia').txt.replace('[CIUDAD]', vLugar(v))
+    .replace('el [FECHA]', vFin(v) !== v.desde ? `entre el ${fd(v.desde)} y el ${fd(vFin(v))}` : `el ${fd(v.desde)}`);
+  if (nombre) s = s.replaceAll('[Nombre]', nombre);
+  return s;
+}
+function renderViajesStatic() {
+  $('#tab-static').innerHTML = card('Cargar un viaje de Tomás', 'La app arma la lista de a quién avisar y visitar en esa zona', `<div class="card-b"><form class="grid" data-form="viaje">
+    <label class="f">Zona<select name="zona" required>${opts(ZONAS.filter(Boolean), 'Córdoba')}</select></label>
+    <label class="f">Ciudad (opcional)<input name="ciudad" placeholder="Si es distinta de la zona, ej.: La Plata"></label>
+    <label class="f">Desde<input type="date" name="desde" value="${HOY}" required></label>
+    <label class="f">Hasta<input type="date" name="hasta"></label>
+    <label class="f full">Notas<input name="notas" placeholder="Ej.: lleva muestras de Inkplay"></label>
+    <div class="form-actions"><button class="btn primary">Cargar viaje</button></div></form></div>`);
+}
+// clientes de la zona del viaje, en dos grupos, y prospectos de la zona
+function viajeGente(v) {
+  const A = all().filter(d => d.c.zona === v.zona);
+  const pedido = A.filter(d => d.estado === 'Activo').sort((a, b) => b.total12 - a.total12);
+  const recuperar = A.filter(d => d.estado !== 'Activo').sort((a, b) => b.score - a.score || (a.diasMay ?? 9999) - (b.diasMay ?? 9999));
+  const pros = S.prosp.filter(p => p.zona === v.zona && pAbierto(p));
+  return { recuperar, pedido, pros, total: A.length + pros.length };
+}
+function viajeCard(v) {
+  const g = viajeGente(v), av = v.avisados || {}, vi = v.visitas || {};
+  const en = diff(TODAY, pd(v.desde)), pasado = vFin(v) < HOY;
+  const cuando = pasado ? 'ya pasó' : en > 0 ? `en ${en} día${en > 1 ? 's' : ''}` : 'en curso';
+  const marcas = k => `${av[k] ? pill('Avisado ' + fd(av[k]), 'info') : ''}${vi[k] ? pill('Visitado ' + fd(vi[k]), 'ok') : ''}`;
+  const btns = (k, extra) => `${extra}<button class="btn sm" data-act="viaje-copy" data-vid="${esc(v.id)}" data-key="${esc(k)}">Copiar aviso</button>${av[k] ? '' : `<button class="btn sm primary" data-act="viaje-marca" data-tipo="aviso" data-vid="${esc(v.id)}" data-key="${esc(k)}">Avisado</button>`}${vi[k] ? '' : `<button class="btn sm" data-act="viaje-marca" data-tipo="visita" data-vid="${esc(v.id)}" data-key="${esc(k)}">Visitado</button>`}`;
+  const cRow = d => `<li><div class="main">${nm(d)}<span class="sub">${esc(d.estado)}${d.lastMay ? ` · última mayorista ${fd(d.lastMay.f)}` : ' · sin compras mayoristas'}${d.total12 ? ` · 12 meses ${money(d.total12)}` : ''}${d.c.etapa ? ' · ' + esc(d.c.etapa) : ''}</span><span class="chips">${marcas('c:' + d.id)}</span></div><div class="side">${btns('c:' + d.id, waLink(d.c))}</div></li>`;
+  const pRow = p => `<li><div class="main"><b>${esc(p.nombre)}</b><span class="sub">Prospecto · ${esc(pEtapa(p))}${p.ciudad ? ' · ' + esc(p.ciudad) : ''}</span><span class="chips">${marcas('p:' + p.id)}</span></div><div class="side">${btns('p:' + p.id, prospLinks(p))}</div></li>`;
+  const nAv = Object.keys(av).length, nVi = Object.keys(vi).length;
+  const grupo = (t, hint, items, fn, key) => items.length ? `<div class="grp">${t} <span class="muted">· ${hint}</span></div>${list(items, fn, '', 10, key)}` : '';
+  return `<section class="card"><div class="card-h"><div style="flex:1;display:grid;gap:2px"><h2>${esc(vLugar(v))} · ${vRango(v)}<span class="count">${cuando}</span></h2><span class="hint">${nAv} avisados · ${nVi} visitados · ${g.total} en la zona${v.notas ? ' · ' + esc(v.notas) : ''}</span></div><button class="btn sm ghost" data-act="viaje-del" data-vid="${esc(v.id)}">Borrar</button></div>
+    ${g.total ? '' : `<div class="empty">No hay clientes ni prospectos con la zona "${esc(v.zona)}". Revisá la zona en las fichas.</div>`}
+    ${grupo('Para recuperar en persona', 'en riesgo, inactivos y sin compras, por chance de volver', g.recuperar, cRow, 'vr-' + v.id)}
+    ${grupo('Para levantar pedido', 'activos, los que más compran primero', g.pedido, cRow, 'vp-' + v.id)}
+    ${grupo('Prospectos de la zona', 'estudios para sumar a la agenda', g.pros, pRow, 'vx-' + v.id)}</section>`;
+}
+function renderViajes() {
+  if (S.falta.viajes) { $('#tab-dyn').innerHTML = faltaTabla('viajes'); return; }
+  const V = S.viajes.slice().sort((a, b) => String(a.desde).localeCompare(String(b.desde)));
+  const prox = V.filter(v => vFin(v) >= HOY), pas = V.filter(v => vFin(v) < HOY).reverse();
+  $('#tab-dyn').innerHTML = (prox.map(viajeCard).join('') || `<div class="card"><div class="empty">No hay viajes próximos cargados. Cuando Tomás tenga fecha, cargala arriba: la app arma la lista de clientes y prospectos de la zona para avisarles y agendar visitas.</div></div>`)
+    + (pas.length ? `<details class="card d-sec"><summary class="card-h"><h2>Viajes anteriores<span class="count">${pas.length}</span></h2></summary><div>${pas.map(viajeCard).join('')}</div></details>` : '');
+}
+function viajesHoy() {
+  if (S.falta.viajes) return '';
+  return S.viajes.filter(v => vFin(v) >= HOY && diff(TODAY, pd(v.desde)) <= 14).sort((a, b) => String(a.desde).localeCompare(String(b.desde))).map(v => {
+    const g = viajeGente(v), av = v.avisados || {};
+    const falta = [...g.recuperar, ...g.pedido].filter(d => !av['c:' + d.id]).length + g.pros.filter(p => !av['p:' + p.id]).length;
+    return `<div class="alertbox info d-row" style="margin-bottom:12px"><span><b>Viaje de Tomás a ${esc(vLugar(v))} ${vRango(v)}</b> · ${falta ? `faltan avisar ${falta} de ${g.total}` : 'ya avisaste a todos'}</span><button class="btn sm" data-tab="viajes">Ver a quién visitar</button></div>`;
+  }).join('');
+}
+async function viajeMarcar(a) {
+  const v = S.viajes.find(x => x.id === a.dataset.vid); if (!v) return;
+  const key = a.dataset.key, visita = a.dataset.tipo === 'visita', tipo = key.slice(0, 1), id = key.slice(2);
+  a.disabled = true;
+  const ok = await write(() => db.collection('viajes').doc(v.id).update({ [visita ? 'visitas' : 'avisados']: { [key]: HOY } }), visita ? 'Marcado como visitado' : 'Marcado como avisado');
+  if (!ok) { a.disabled = false; return; }
+  const nota = visita ? `Visita de Tomás (viaje a ${vLugar(v)})` : `Aviso del viaje de Tomás a ${vLugar(v)}`;
+  const cont = { f: HOY, n: nota, ...(visita ? { visita: true } : {}) };
+  if (tipo === 'c') {
+    const c = S.clientes.get(id); if (!c) return;
+    const data = { contactos: [...(c.contactos || []), cont] };
+    if (!c.primerContacto) data.primerContacto = HOY;
+    if (!visita && (!c.etapa || c.etapa === 'Sin contactar')) data.etapa = 'Contactado';
+    await write(() => cref(id).update(data), visita ? 'Visita registrada' : 'Aviso registrado');
+  } else {
+    const p = S.prosp.find(x => x.id === id); if (!p) return;
+    const data = { contactos: [...(p.contactos || []), cont] };
+    if (pEtapa(p) === 'Sin contactar') data.etapa = 'Contactado';
+    await write(() => db.collection('prospectos').doc(id).update(data), visita ? 'Visita registrada' : 'Aviso registrado');
+  }
+}
+
+// ---------- sin respuesta: después del mensaje y el recordatorio pasa solo a Inactivo ----------
+const SIN_RESP_DIAS = 7;
+const sinRespHecho = new Set();
+async function aplicarSinRespuesta() {
+  if (!db) return;
+  for (const d of all()) {
+    if (!d.sinResp || sinRespHecho.has(d.id)) continue;
+    sinRespHecho.add(d.id);
+    try { await cref(d.id).update({ etapa: 'Inactivo', inactivoAuto: HOY, ...(d.c.fechaProx && d.c.fechaProx <= HOY ? { fechaProx: null, proxAccion: '' } : {}) }); }
+    catch (e) { console.warn('No se pudo pasar a Inactivo', d.id, e); }
+  }
 }
 
 // ---------- pestaña Resultados ----------
@@ -827,10 +1035,10 @@ function renderAjustes() {
   $('#tab-static').innerHTML = '';
   $('#tab-dyn').innerHTML = respaldoCard() + (puedeMov() ? ventasCard() : '') + card('Reglas de la cartera', 'Los cambios se aplican para todos', `<div class="card-b"><form class="grid" data-form="cfg">
     ${n('minimo', 'Compra mínima mayorista ($)', c.minimo, 'step="1000"')}${n('ventana', 'Días para completar el mínimo', c.ventana)}
-    ${n('eFrec', 'Frecuente: hasta (días desde la última compra)', c.eFrec)}${n('eAct', 'Activo: hasta', c.eAct)}${n('eRiesgo', 'En riesgo: hasta (después: Perdido)', c.eRiesgo)}
-    ${n('rcFrec', 'Recontactar frecuentes cada (días)', c.rcFrec)}${n('rcAct', 'Recontactar activos cada', c.rcAct)}${n('rcRiesgo', 'Recontactar en riesgo cada', c.rcRiesgo)}${n('rcPerd', 'Recontactar perdidos cada', c.rcPerd)}
+    ${n('eAct', 'Activo: hasta (días desde la última compra)', c.eAct)}${n('eRiesgo', 'En riesgo: hasta (después: Inactivo)', c.eRiesgo)}
+    ${n('rcAct', 'Recontactar activos cada (días)', c.rcAct)}${n('rcRiesgo', 'Recontactar en riesgo cada', c.rcRiesgo)}${n('rcPerd', 'Recontactar inactivos cada', c.rcPerd)}
     ${n('activo', 'Recuperado: más de X días sin compra mayorista', c.activo)}${n('riesgo', 'Reposición: avisar hasta X días sin comprar', c.riesgo)}
-    ${n('metaRecup', 'Meta: recuperados', c.metaRecup)}${n('metaVolver', 'Meta: volver a mayorista', c.metaVolver)}${n('metaNuevos', 'Meta: clientes nuevos', c.metaNuevos)}
+    ${n('metaRecup', 'Meta: recuperados', c.metaRecup)}${n('metaVolver', 'Meta: volver a mayorista', c.metaVolver)}${n('metaNuevos', 'Meta: clientes nuevos', c.metaNuevos)}${n('metaProsp', 'Meta: prospectos contactados por semana', c.metaProsp)}
     <label class="f">Metas desde<input type="date" name="desde" value="${esc(c.desde)}"></label><label class="f">Metas hasta<input type="date" name="hasta" value="${esc(c.hasta)}"></label>
     <div class="form-actions"><button class="btn primary">Guardar reglas</button></div></form></div>`) +
     card('Mensajes de WhatsApp', 'Los que tienen beneficio necesitan el OK de Tomás', `<ul class="rows">${TPL.map(t => `<li><div class="main"><b>${esc(t.camp)} · ${esc(t.ver)}</b><div class="msg">${esc(t.txt)}</div></div><div class="side"><button class="btn sm" data-act="copy-tpl" data-tpl="${t.id}">Copiar</button></div></li>`).join('')}</ul>`);
@@ -1218,15 +1426,17 @@ async function respaldoExcel() {
   }
   const mov = S.movs.slice().sort(movSort).map(m => ({ Fecha: m.f, 'Código': (S.clientes.get(m.cid) || {}).codigo ?? '', Cliente: nom(m.cid), 'Fact. o NV': m.comp || '', Tipo: m.tipo, Monto: Number(m.monto) || 0, Medio: m.medio || '', Observaciones: m.obs || '' }));
   const ing = S.ingresos.map(g => ({ Fecha: g.fecha, Producto: g.producto, Nota: g.nota || '', Avisados: Object.keys(g.avisados || {}).length }));
+  const pro = S.prosp.map(p => ({ Prospecto: p.nombre, Contacto: p.contacto || '', Tipo: p.tipo || '', Zona: p.zona || '', Ciudad: p.ciudad || '', Instagram: p.ig || '', 'Teléfono': p.tel || '', 'Cómo llegamos': p.canal || '', 'Lo recomendó': p.refiere || '', Etapa: pEtapa(p), Contactos: (p.contactos || []).length, 'Último contacto': pUlt(p) || '', 'Próxima acción': p.proxAccion || '', 'Fecha próx. acción': p.fechaProx || '', Notas: p.notas || '' }));
+  const via = S.viajes.map(v => ({ Zona: v.zona, Ciudad: v.ciudad || '', Desde: v.desde, Hasta: vFin(v), Avisados: Object.keys(v.avisados || {}).length, Visitados: Object.keys(v.visitas || {}).length, Notas: v.notas || '' }));
   const wb = XLSX.utils.book_new();
-  for (const [rows, name] of [[cli, 'Clientes'], [mov, 'Movimientos'], [com, 'Compras'], [art, 'Artículos'], [con, 'Contactos'], [ing, 'Ingresos']]) {
+  for (const [rows, name] of [[cli, 'Clientes'], [mov, 'Movimientos'], [com, 'Compras'], [art, 'Artículos'], [con, 'Contactos'], [ing, 'Ingresos'], [pro, 'Prospectos'], [via, 'Viajes']]) {
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{ '': 'Sin datos' }]), name);
   }
   const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
   descargar(`respaldo-cartera-${HOY}.xlsx`, new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
 }
 function respaldoJson() {
-  const data = { exportado: new Date().toISOString(), clientes: Object.fromEntries(S.clientes), movimientos: S.movs, ingresos: S.ingresos, config: S.cfg };
+  const data = { exportado: new Date().toISOString(), clientes: Object.fromEntries(S.clientes), movimientos: S.movs, ingresos: S.ingresos, prospectos: S.prosp, viajes: S.viajes, config: S.cfg };
   descargar(`respaldo-cartera-${HOY}.json`, new Blob([JSON.stringify(data)], { type: 'application/json' }));
 }
 const diasRespaldo = () => { const u = lsGet('ultimoRespaldo'); return u ? diff(pd(u), TODAY) : null; };
@@ -1473,7 +1683,7 @@ document.addEventListener('drop', e => { const col = e.target.closest && e.targe
 // ---------- ficha del cliente ----------
 function suggestTpl(d) {
   if (d.minimo && d.minimo.estado === 'abierto') return 'min';
-  if (d.ings.length) return ['En riesgo', 'Perdido'].includes(d.estado) ? 'ding' : 'nov';
+  if (d.ings.length) return ['En riesgo', 'Inactivo'].includes(d.estado) ? 'ding' : 'nov';
   if (d.c.volverMay) return 'vaho';
   if (d.diasMay != null && d.diasMay <= S.cfg.riesgo) return 'repo';
   if (d.diasMay != null && d.diasMay <= 365) return 'drec';
@@ -1507,8 +1717,10 @@ function renderDrawer() {
   // 1. avisos para vender: lo primero que hay que ver
   const avisos = [
     c.pendiente ? `<div class="alertbox warn d-row"><span><b>Pedido pendiente</b> · ${esc(c.pendiente)}</span><button class="btn sm" data-act="pend-ok" data-cid="${esc(d.id)}">Ya compró: cerrar pedido</button></div>` : '',
-    m && m.estado === 'abierto' ? `<div class="alertbox bad"><b>Mínimo en curso: faltan ${money(m.falta)}</b><span>Lleva ${money(m.suma)} en ${m.n} pedido${m.n > 1 ? 's' : ''} desde el ${fd(m.ini)}. Tiene hasta el ${fd(m.vence)} (${m.rest} días).</span></div>` : '',
+    m && m.estado === 'abierto' ? `<div class="alertbox bad"><b>Mínimo en curso: faltan ${money(m.falta)}</b><span>Lleva ${money(m.suma)} en ${m.n} pedido${m.n > 1 ? 's' : ''} desde el ${fd(m.ini)}. Tiene hasta el ${fd(m.vence)} (${m.rest} días).${d.minNoSuman ? ` Las compras minoristas o web no suman al mínimo (${d.minNoSuman} en los últimos ${S.cfg.ventana} días).` : ''}</span></div>` : '',
     m && m.estado !== 'abierto' ? `<div class="alertbox warn"><b>No completó el mínimo</b><span>Sumó ${money(m.suma)} entre el ${fd(m.ini)} y el ${fd(m.vence)}.</span></div>` : '',
+    !m && d.minInfo ? `<div class="alertbox ${d.minInfo.cls}"><b>${d.minInfo.t}</b><span>${d.minInfo.det}${d.minNoSuman ? ` ${d.minNoSuman === 1 ? 'Hay 1 compra' : `Hay ${d.minNoSuman} compras`} minorista o web de los últimos ${S.cfg.ventana} días: esas no suman al mínimo.` : ''}</span></div>` : '',
+    c.etapa === 'Inactivo' && c.inactivoAuto ? `<div class="alertbox warn"><b>Inactivo desde el ${fd(c.inactivoAuto)}</b><span>Pasó solo: no respondió el mensaje ni el recordatorio. Si vuelve a escribir, cambiá la etapa en el Embudo.</span></div>` : '',
     c.fechaProx || c.proxAccion ? `<div class="alertbox ${kbVencido(d) ? 'bad' : kbHoy(d) ? 'info' : 'ok'}"><b>Próxima acción${c.fechaProx ? ` · ${kbVencido(d) ? 'vencida el ' : ''}${fd(c.fechaProx)}` : ''}${d.segResuelto ? ` · ya compró el ${fd(d.last.f)}` : ''}</b><span>${esc(c.proxAccion || 'Sin detalle')}</span></div>` : '',
   ].join('');
   const chipsAl = d.al.filter(a => ['repo', 'ing', 'recon'].includes(a.k)).map(a => pill(a.t, a.cls)).join('');
@@ -1596,11 +1808,12 @@ function closeDrawer() { S.open = null; $('#drawer').hidden = true; $('#scrim').
 // ---------- modales ----------
 function openModal(html) { $('#modal-in').innerHTML = html; $('#modal').hidden = false; const f = $('#modal-in input, #modal-in select'); if (f) f.focus(); }
 function closeModal() { $('#modal').hidden = true; $('#modal-in').innerHTML = ''; }
-function modalCliente() {
-  openModal(`<h2>Nuevo cliente</h2><form class="grid" data-form="nuevo-cliente">
-    <label class="f full">Nombre / razón social<input name="nombre" required></label>
-    <label class="f">Teléfono<input name="tel" type="tel" placeholder="+549…"></label>
-    <label class="f">Zona<select name="zona">${opts(ZONAS, '')}</select></label>
+function modalCliente(p = {}) {
+  S.pACli = p.pid || null;
+  openModal(`<h2>${p.pid ? 'Pasar a cliente' : 'Nuevo cliente'}</h2><form class="grid" data-form="nuevo-cliente">
+    <label class="f full">Nombre / razón social<input name="nombre" required value="${esc(p.nombre || '')}"></label>
+    <label class="f">Teléfono<input name="tel" type="tel" placeholder="+549…" value="${esc(p.tel || '')}"></label>
+    <label class="f">Zona<select name="zona">${opts(ZONAS, p.zona || '')}</select></label>
     <label class="f">Cómo compra<select name="comoCompra">${opts(COMO, '')}</select></label>
     <label class="f">Forma de pago<select name="pago">${opts(PAGO, '')}</select></label>
     <label class="f">Descuento<input name="descuento" placeholder="Ej.: 10%"></label>
@@ -1640,7 +1853,7 @@ async function write(fn, ok = 'Guardado') {
 const cref = id => db.collection('clientes').doc(id);
 function addCompraData(c, p, cierra) {
   const data = { compras: [...(c.compras || []), p] };
-  if (p.t === 'mayorista' && ['Sin contactar', 'Contactado', 'Interesado'].includes(c.etapa || '')) data.etapa = 'Compró';
+  if (p.t === 'mayorista' && ['Sin contactar', 'Contactado', 'Interesado', 'Inactivo'].includes(c.etapa || '')) data.etapa = 'Compró';
   if (cierra) data.pendiente = '';
   return data;
 }
@@ -1675,7 +1888,16 @@ document.addEventListener('submit', async e => {
       const doc = { nombre: o.nombre.toUpperCase(), tel: o.tel, zona: o.zona, volverMay: false, etapa: o.m ? 'Compró' : '', comoCompra: o.comoCompra, pago: o.pago, descuento: o.descuento, aplicaEn: o.descuento ? 'General' : '',
         marcas: o.marcas, espera: '', datos: '', facturar: '', notas: '', pendiente: '', proxAccion: '', fechaProx: null, primerContacto: null, contactos: [], compraCada: null, divideMinimo: false, nuevo: o.nuevo, creado: HOY,
         compras: o.m ? [{ f: o.f, m: Number(o.m), t: 'mayorista', n: '' }] : [] };
-      if (await write(() => cref(id).set(doc), 'Cliente creado')) { closeModal(); S.clientes.set(id, doc); recompute(); openDrawer(id); }
+      const pr = S.pACli && S.prosp.find(x => x.id === S.pACli);
+      if (pr) {
+        doc.notas = [pr.ig ? 'Instagram: @' + igUser(pr.ig) : '', pr.ciudad, pr.canal ? 'Llegó por: ' + pr.canal : '', pr.refiere ? 'Lo recomendó: ' + pr.refiere : '', pr.notas].filter(Boolean).join(' · ');
+        doc.contactos = (pr.contactos || []).map(x => ({ f: x.f, n: 'Como prospecto: ' + (x.n || 'contacto') }));
+        doc.primerContacto = doc.contactos.map(x => x.f).sort()[0] || null;
+      }
+      if (await write(() => cref(id).set(doc), 'Cliente creado')) {
+        if (pr) await write(() => db.collection('prospectos').doc(pr.id).update({ etapa: 'Cliente', clienteId: id, clienteF: o.m ? o.f : HOY }), 'Cliente creado');
+        S.pACli = null; closeModal(); S.clientes.set(id, doc); recompute(); openDrawer(id);
+      }
     } else if (kind === 'compra-rapida') {
       const entry = [...S.clientes.entries()].find(([, c]) => norm(c.nombre) === norm(o.cliente));
       if (!entry) { toast('No encontré ese cliente. Elegilo de la lista o crealo con + Cliente.', true); return; }
@@ -1744,6 +1966,22 @@ document.addEventListener('submit', async e => {
         if (o.tipo === 'Deuda' && o.comoCompra) Object.assign(data, addCompraData(c, compraDeMov({ ...doc, id })));
         if (Object.keys(data).length) await write(() => cref(cid).update(data), data.compras ? 'Venta y compra guardadas' : 'Movimiento guardado');
       }
+    } else if (kind === 'prosp-new') {
+      const id = 'p-' + slug(o.nombre) + '-' + Math.random().toString(36).slice(2, 6);
+      if (await write(() => db.collection('prospectos').doc(id).set({ ...pickProsp(o), etapa: 'Sin contactar', contactos: [], fechaProx: null, proxAccion: '', creado: HOY }), 'Prospecto guardado')) form.reset();
+    } else if (kind === 'prosp-edit' && S.pEdit) {
+      if (o.etapa === 'Cliente') { const p = S.prosp.find(x => x.id === S.pEdit); if (p && !p.clienteId) { toast('Para pasarlo a cliente usá el botón "Pasar a cliente": así se crea su ficha.', true); return; } }
+      if (await write(() => db.collection('prospectos').doc(S.pEdit).update({ ...pickProsp(o), etapa: o.etapa, fechaProx: o.fechaProx || null, proxAccion: o.proxAccion }), 'Prospecto guardado')) { S.pEdit = null; closeModal(); }
+    } else if (kind === 'prosp-cont' && S.pCont) {
+      const p = S.prosp.find(x => x.id === S.pCont); if (!p) return;
+      const data = { contactos: [...(p.contactos || []), { f: o.f, n: o.n || 'Contactado' }], etapa: o.etapa };
+      if (o.fechaProx) { data.fechaProx = o.fechaProx; data.proxAccion = o.proxAccion; }
+      else if (p.fechaProx && p.fechaProx <= o.f) { data.fechaProx = null; data.proxAccion = ''; }
+      if (await write(() => db.collection('prospectos').doc(p.id).update(data), 'Contacto registrado')) { S.pCont = null; closeModal(); }
+    } else if (kind === 'viaje') {
+      if (o.hasta && o.hasta < o.desde) { toast('La fecha "hasta" es anterior a "desde".', true); return; }
+      const id = 'v-' + o.desde + '-' + slug(o.zona).slice(0, 16) + '-' + Math.random().toString(36).slice(2, 5);
+      if (await write(() => db.collection('viajes').doc(id).set({ zona: o.zona, ciudad: o.ciudad, desde: o.desde, hasta: o.hasta || o.desde, notas: o.notas, avisados: {}, visitas: {} }), 'Viaje cargado')) { form.reset(); form.querySelector('[name="desde"]').value = HOY; }
     } else if (kind === 'ingreso') {
       const id = 'i-' + o.fecha + '-' + slug(o.producto).slice(0, 24) + '-' + Math.random().toString(36).slice(2, 5);
       if (await write(() => db.collection('ingresos').doc(id).set({ fecha: o.fecha, producto: o.producto, nota: o.nota, avisados: {} }), 'Ingreso cargado')) { form.reset(); form.querySelector('[name="fecha"]').value = HOY; }
@@ -1769,6 +2007,11 @@ document.addEventListener('change', e => {
   if (t.name === 'tipo' && t.closest('form[data-form="mov"]')) { const w = $('#mv-compra'); if (w) w.hidden = t.value !== 'Deuda'; return; }
   if (t.id === 'vac-desde') { S.vacDesde = t.value || '2026-11-26'; renderDyn(); return; }
   if (t.id === 'doc-in') { const f = t.files && t.files[0]; t.value = ''; if (f && S.open) processDoc(f, S.open); return; }
+  if (t.classList && t.classList.contains('p-etapa')) {
+    const p = S.prosp.find(x => x.id === t.dataset.pid); if (!p) return;
+    if (t.value === 'Cliente' && !p.clienteId) { t.value = pEtapa(p); modalCliente({ nombre: p.nombre, tel: p.tel, zona: p.zona, pid: p.id }); return; }
+    write(() => db.collection('prospectos').doc(p.id).update({ etapa: t.value }), 'Etapa: ' + t.value); return;
+  }
   if (t.classList && t.classList.contains('kb-mover')) { kbMover(t.dataset.cid, t.value); return; }
   if (t.id === 'kb-estado' || t.id === 'kb-zona') { S.kb[t.id.slice(3)] = t.value; S.kb.page = 0; renderEmbudo(); return; }
   if (t.id === 'kb-orden') { S.kb.orden = t.value; renderEmbudo(); return; }
@@ -1783,6 +2026,7 @@ document.addEventListener('change', e => {
 let qT;
 let ccT;
 document.addEventListener('input', e => { if (e.target.id === 'kb-q') { clearTimeout(ccT); ccT = setTimeout(() => { S.kb.q = e.target.value; S.kb.page = 0; renderEmbudo(); }, 150); return; } const k = { 'cc-q': 'cc', 'mv-q': 'mv' }[e.target.id]; if (k) { clearTimeout(ccT); ccT = setTimeout(() => { S[k].q = e.target.value; renderDyn(); }, 150); } });
+document.addEventListener('input', e => { if (e.target.id === 'pf-q') { clearTimeout(qT); qT = setTimeout(() => { S.pf.q = e.target.value; renderProsp(); }, 150); } });
 document.addEventListener('input', e => { if (e.target.id === 'f-q') { clearTimeout(qT); qT = setTimeout(() => { S.f.q = e.target.value; renderClientes(); }, 150); } });
 
 async function copy(text) {
@@ -1843,7 +2087,26 @@ document.addEventListener('click', async e => {
   else if (act === 'copy-text') copy(a.dataset.text);
   else if (act === 'copy-msg') copy($('#tpl-txt').textContent);
   else if (act === 'copy-tpl') copy(TPL.find(t => t.id === a.dataset.tpl).txt);
-  else if (act === 'copy-ing') { const g = S.ingresos.find(x => x.id === a.dataset.ing), d = D.get(a.dataset.cid); copy(fillTpl(['En riesgo', 'Perdido'].includes(d.estado) ? 'ding' : 'nov', d, g.producto)); }
+  else if (act === 'copy-ing') { const g = S.ingresos.find(x => x.id === a.dataset.ing), d = D.get(a.dataset.cid); copy(fillTpl(['En riesgo', 'Inactivo'].includes(d.estado) ? 'ding' : 'nov', d, g.producto)); }
+  else if (act === 'pf-etapa') { S.pf.etapa = a.dataset.v; renderProsp(); }
+  else if (act === 'prosp-copy') { const p = S.prosp.find(x => x.id === a.dataset.pid); if (p) copy(prospMsg(p)); }
+  else if (act === 'prosp-cont') modalProspCont(a.dataset.pid);
+  else if (act === 'prosp-edit') modalProspEdit(a.dataset.pid);
+  else if (act === 'prosp-cli') { const p = S.prosp.find(x => x.id === a.dataset.pid); if (p) modalCliente({ nombre: p.nombre, tel: p.tel, zona: p.zona, pid: p.id }); }
+  else if (act === 'prosp-del') {
+    if (a.dataset.confirm) { if (await write(() => db.collection('prospectos').doc(a.dataset.pid).delete(), 'Prospecto borrado')) { S.pEdit = null; closeModal(); } }
+    else { a.dataset.confirm = '1'; a.textContent = 'Tocá de nuevo para borrar'; a.classList.add('danger'); }
+  }
+  else if (act === 'viaje-copy') {
+    const v = S.viajes.find(x => x.id === a.dataset.vid), k = a.dataset.key, id = k.slice(2); if (!v) return;
+    const nombre = k[0] === 'c' ? (S.clientes.get(id) || {}).apodo : (() => { const p = S.prosp.find(x => x.id === id); return p && (String(p.contacto || '').trim().split(/\s+/)[0] || p.nombre); })();
+    copy(viajeMsg(v, nombre));
+  }
+  else if (act === 'viaje-marca') viajeMarcar(a);
+  else if (act === 'viaje-del') {
+    if (a.dataset.confirm) await write(() => db.collection('viajes').doc(a.dataset.vid).delete(), 'Viaje borrado');
+    else { a.dataset.confirm = '1'; a.textContent = 'Tocá de nuevo para borrar'; a.classList.add('danger'); }
+  }
   else if (act === 'avisado') {
     const g = S.ingresos.find(x => x.id === a.dataset.ing), id = a.dataset.cid, c = S.clientes.get(id);
     a.disabled = true;
@@ -1909,6 +2172,8 @@ function renderStatic() {
   if (S.tab === 'clientes') renderClientesStatic();
   else if (S.tab === 'embudo') renderEmbudoStatic();
   else if (S.tab === 'ingresos') renderIngresosStatic();
+  else if (S.tab === 'prospectos') renderProspStatic();
+  else if (S.tab === 'viajes') renderViajesStatic();
   else if (S.tab === 'cuentas') renderCCStatic();
   else if (S.tab === 'movimientos') renderMovStatic();
 }
@@ -1918,6 +2183,8 @@ function renderDyn() {
   else if (S.tab === 'clientes') renderClientes();
   else if (S.tab === 'embudo') renderEmbudo();
   else if (S.tab === 'ingresos') renderIngresos();
+  else if (S.tab === 'prospectos') renderProsp();
+  else if (S.tab === 'viajes') renderViajes();
   else if (S.tab === 'cuentas') renderCC();
   else if (S.tab === 'movimientos') renderMov();
   else if (S.tab === 'resultados') renderResultados();
@@ -1941,6 +2208,7 @@ function refresh() {
   cancelAnimationFrame(raf);
   raf = requestAnimationFrame(() => {
     recompute();
+    if (S.loaded.c) aplicarSinRespuesta();
     fillDatalists();
     if (document.activeElement && document.activeElement.closest('form[data-form="cfg"], .obs-in')) { /* no pisar lo que se está escribiendo */ } else renderDyn();
     if (S.open && !S.dirty) { const sc = $('#drawer').scrollTop; renderDrawer(); $('#drawer').scrollTop = sc; }
@@ -1950,7 +2218,7 @@ function banner(t) { $('#banner').hidden = !t; $('#banner-t').textContent = t ||
 
 $('#hoy-lbl').textContent = 'Tomás Oberti Supplies · ' + TODAY.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
 const initial = location.hash.slice(1);
-if (['hoy', 'embudo', 'clientes', 'cuentas', 'movimientos', 'ingresos', 'resultados', 'ajustes'].includes(initial)) S.tab = initial;
+if (['hoy', 'embudo', 'clientes', 'prospectos', 'cuentas', 'movimientos', 'ingresos', 'viajes', 'resultados', 'ajustes'].includes(initial)) S.tab = initial;
 for (const b of document.querySelectorAll('#tabs [data-tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === S.tab));
 { const tb = document.querySelector('#tabs [data-tab="' + S.tab + '"] span'); const h = document.querySelector('.brand h1'); if (h && tb) h.textContent = tb.childNodes[0].textContent.trim(); }
 renderStatic();
@@ -1970,6 +2238,9 @@ renderStatic();
   window.claude.use('assets').then(a => { ASSETS = a; }).catch(() => {});
   db.collection('movimientos').onSnapshot(snap => { S.movs = snap.docs.map(d => ({ id: d.id, ...d.data() })); S.loaded.m = true; refresh(); }, onErr);
   db.collection('ingresos').onSnapshot(snap => { S.ingresos = snap.docs.map(d => ({ id: d.id, ...d.data() })); S.loaded.i = true; refresh(); }, onErr);
+  const sinTabla = col => e => { S.falta[col] = (e && e.message) || 'no disponible'; refresh(); };
+  db.collection('prospectos').onSnapshot(snap => { S.prosp = snap.docs.map(d => ({ id: d.id, ...d.data() })); delete S.falta.prospectos; refresh(); }, sinTabla('prospectos'));
+  db.collection('viajes').onSnapshot(snap => { S.viajes = snap.docs.map(d => ({ id: d.id, ...d.data() })); delete S.falta.viajes; refresh(); }, sinTabla('viajes'));
   db.doc('config/general').onSnapshot(snap => { S.cfg = { ...DEF, ...(snap.exists ? snap.data() : {}) }; refresh(); }, onErr);
 })();
 })();

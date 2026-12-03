@@ -25,6 +25,8 @@
     clientes: asJson('clientes'),
     ingresos: asJson('ingresos'),
     config: asJson('config'),
+    prospectos: asJson('prospectos'),
+    viajes: asJson('viajes'),
     movimientos: {
       table: 'movimientos',
       toRow: (id, d) => {

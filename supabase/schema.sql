@@ -120,3 +120,33 @@ create policy "equipo sube comprobantes" on storage.objects for insert to authen
 drop policy if exists "equipo borra comprobantes" on storage.objects;
 create policy "equipo borra comprobantes" on storage.objects for delete to authenticated
   using (bucket_id = 'comprobantes' and public.es_permitido());
+
+-- ---------- Prospectos y viajes de Tomás (agregado en diciembre de 2026) ----------
+-- Se puede correr sola, en una consulta nueva, aunque el resto del archivo ya esté corrido.
+create table if not exists public.prospectos (
+  id text primary key,
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.viajes (
+  id text primary key,
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.prospectos enable row level security;
+alter table public.viajes enable row level security;
+drop policy if exists equipo on public.prospectos;
+create policy equipo on public.prospectos for all to authenticated using (public.es_permitido()) with check (public.es_permitido());
+drop policy if exists equipo on public.viajes;
+create policy equipo on public.viajes for all to authenticated using (public.es_permitido()) with check (public.es_permitido());
+grant select, insert, update, delete on public.prospectos, public.viajes to authenticated;
+revoke all on public.prospectos, public.viajes from anon;
+do $$
+declare t text;
+begin
+  foreach t in array array['prospectos', 'viajes'] loop
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end $$;
