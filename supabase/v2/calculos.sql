@@ -139,15 +139,21 @@ begin
   where t.cliente_id = e.cliente_id and t.origen = 'estado' and not t.hecha and t.estado_ref is distinct from e.estado;
   get diagnostics n = row_count; x := x + n;
 
-  -- de estado: crear la que falte. Si la última se marcó hecha y sigue en el mismo estado, se repite desde ese día;
-  -- si no (cambio de estado o cliente sin tareas), vence hoy + plazo
+  -- de estado: crear la que falte.
+  -- · la última se marcó hecha y sigue en el mismo estado → se repite desde el día en que se hizo
+  -- · el cliente nunca tuvo tarea de estado (la primera vez) → desde el último contacto (interacción o compra), si hay
+  -- · si no (cambió de estado) → hoy + plazo
   insert into tareas (cliente_id, accion, vence, origen, estado_ref, usuario)
   select e.cliente_id, s.accion_sugerida,
          case when u.hecha and u.estado_ref = e.estado and u.usuario <> 'automático' and u.hecha_el is not null
-              then u.hecha_el + s.plazo_dias else hoy() + s.plazo_dias end,
+                then u.hecha_el + s.plazo_dias
+              when u.estado_ref is null and greatest(k.ultimo, e.ultima_compra) is not null
+                then greatest(k.ultimo, e.ultima_compra) + s.plazo_dias
+              else hoy() + s.plazo_dias end,
          'estado', e.estado, 'automático'
   from v_estado_cliente e
   join estados s on s.estado = e.estado
+  left join lateral (select max(i.fecha) as ultimo from interacciones i where i.cliente_id = e.cliente_id) k on true
   left join lateral (
     select t.hecha, t.hecha_el, t.estado_ref, t.usuario from tareas t
     where t.cliente_id = e.cliente_id and t.origen = 'estado'

@@ -84,10 +84,14 @@ select pg_temp.igual('sin compras no tiene categoría', (select count(*) from v_
 -- ---------- tareas automáticas ----------
 delete from pedidos; delete from clientes;
 set crm.hoy = '2026-12-03';
-insert into clientes (id, razon_social) values ('ta', 'Activo'), ('tv', 'Con ventana');
-insert into pedidos (id, cliente_id, fecha, total_con_iva) values ('pa', 'ta', '2026-11-20', 1500000), ('pv', 'tv', '2026-11-08', 400000);
+insert into clientes (id, razon_social) values ('ta', 'Activo'), ('tv', 'Con ventana'), ('ti', 'Con interacción'), ('tn', 'Prospecto nuevo');
+insert into pedidos (id, cliente_id, fecha, total_con_iva) values ('pa', 'ta', '2026-11-20', 1500000), ('pv', 'tv', '2026-11-08', 400000), ('pi', 'ti', '2026-10-20', 1500000);
+insert into interacciones (cliente_id, fecha, canal) values ('ti', '2026-11-25', 'WhatsApp'), ('ti', '2026-11-01', 'Llamado');
 select generar_tareas();
-select pg_temp.igual('cliente activo → tarea de estado a 30 días', (select vence::text from tareas where cliente_id = 'ta' and origen = 'estado' and not hecha), '2027-01-02');
+select pg_temp.igual('primera vez: desde la última compra + 30', (select vence::text from tareas where cliente_id = 'ta' and origen = 'estado' and not hecha), '2026-12-20');
+select pg_temp.igual('primera vez: desde el último contacto si es posterior a la compra', (select vence::text from tareas where cliente_id = 'ti' and origen = 'estado' and not hecha), '2026-12-25');
+select pg_temp.igual('primera vez sin contacto ni compra: hoy + plazo', (select vence::text from tareas where cliente_id = 'tn' and origen = 'estado' and not hecha), '2026-12-10');
+delete from clientes where id in ('ti', 'tn');
 select pg_temp.igual('ventana a 5 días del cierre → tarea de ventana', (select accion || ' ' || vence from tareas where cliente_id = 'tv' and origen = 'ventana'), 'Completar el mínimo: faltan $600.000 2026-12-08');
 select generar_tareas();
 select pg_temp.igual('correr de nuevo no duplica', (select count(*) from tareas)::int, 3);
