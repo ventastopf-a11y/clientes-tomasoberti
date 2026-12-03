@@ -30,3 +30,10 @@ Los datos de clientes **no** se guardan en este repositorio.
 ## Seguridad
 - La clave *anon* es pública por diseño. Los datos los protegen las políticas de `schema.sql`: solo los emails cargados en `permitidos` pueden leer y escribir.
 - La clave *service_role* nunca va en el código ni en Vercel.
+
+## v2 (en construcción, rama `v2`)
+Sigue el modelo lógico del 03/12/2026: clientes, contactos, pedidos e ítems, interacciones, tareas, estados y parámetros en tablas separadas.
+- `supabase/v2/schema.sql`: tablas y permisos (va en un proyecto **nuevo** de Supabase).
+- `supabase/v2/calculos.sql`: lo que se calcula y no se carga a mano — vistas `v_ventanas`, `v_estado_cliente`, `v_indicadores_cliente`, `v_categoria_abc`, `v_comparacion_anual` y la función `generar_tareas()`. Todos los números salen de la tabla `parametros`.
+- `supabase/v2/pruebas.sql`: prueba los cálculos con los ejemplos del modelo lógico, sin dejar nada en la base. Correr en una base de prueba: `psql -f supabase/v2/schema.sql -f supabase/v2/calculos.sql -f supabase/v2/pruebas.sql`.
+- `scripts/migrar-v1-a-v2.mjs`: pasa el respaldo JSON de la v1 (Ajustes → Respaldo) a un SQL de carga para la v2. Los datos de la v1 sin columna propia (marcas, forma de pago, pendientes, descuento por marca…) quedan escritos en las notas del cliente; los prospectos pasan como clientes en captación. El SQL tiene datos de clientes: no se sube.
