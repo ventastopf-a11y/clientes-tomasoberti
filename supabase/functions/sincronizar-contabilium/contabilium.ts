@@ -13,12 +13,19 @@ type Json = Record<string, unknown>;
 export type Fila = {
   id_comprobante: string; id_cliente_contabilium: string; razon_social: string; cuit: string | null;
   numero: string; tipo_fc: string; fecha: string; total_con_iva: number; total_sin_iva: number | null;
+  id_asociado?: string; // la factura que anula una nota de crédito o de débito
 };
 export type Item = { id_comprobante: string; codigo: string; concepto: string; cantidad: number | null; precio_unitario: number | null; subtotal: number | null };
 
 const txt = (v: unknown) => (v == null ? '' : String(v)).trim();
 const num = (v: unknown) => { if (v == null || txt(v) === '') return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
 const digitos = (v: unknown) => txt(v).replace(/\D/g, '') || null;
+// número con punto de venta, como en el PDF: 00003-00001234 (Contabilium a veces lo manda aparte)
+export const numeroDe = (c: Json) => {
+  const n = txt(c.Numero);
+  if (!n || n.includes('-') || !txt(c.PuntoVenta)) return n;
+  return `${txt(c.PuntoVenta).padStart(5, '0')}-${n.padStart(8, '0')}`;
+};
 // Facturas, notas de crédito y de débito. Cotizaciones y presupuestos no (la API ignora el filtro por tipo).
 export const esVenta = (tipo: unknown) => /^(FC|NC|ND)/i.test(txt(tipo));
 export const cuitDe = (c: Json) => digitos(c.NroDoc ?? c.NroDocumento ?? c.Cuit ?? c.CUIT ?? c.ClienteNroDoc ?? null);
@@ -26,8 +33,9 @@ export const cuitDe = (c: Json) => digitos(c.NroDoc ?? c.NroDocumento ?? c.Cuit 
 export function aFila(c: Json): Fila {
   return {
     id_comprobante: txt(c.Id), id_cliente_contabilium: txt(c.IdCliente), razon_social: txt(c.RazonSocial), cuit: cuitDe(c),
-    numero: txt(c.Numero), tipo_fc: txt(c.TipoFc).toUpperCase(), fecha: txt(c.FechaEmision).slice(0, 10),
+    numero: numeroDe(c), tipo_fc: txt(c.TipoFc).toUpperCase(), fecha: txt(c.FechaEmision).slice(0, 10),
     total_con_iva: num(c.ImporteTotalBruto) ?? 0, total_sin_iva: num(c.ImporteTotalNeto),
+    id_asociado: txt(c.IdComprobanteAsociado) || undefined,
   };
 }
 export const aItems = (id: string, items: unknown) => (Array.isArray(items) ? items : []).map((i: Json): Item => ({

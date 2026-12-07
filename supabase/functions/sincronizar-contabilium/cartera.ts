@@ -78,10 +78,11 @@ export function aplicar(c: Cliente, f: Fila, items: Item[]): 'ya' | 'completada'
     if (['Sin contactar', 'Contactado', 'Interesado', 'Inactivo'].includes(c.etapa ?? '')) c.etapa = 'Compró';
     return 'nueva';
   }
-  // nota de crédito (resta) o de débito (suma): ajusta la factura que anula (mismo monto, hasta 60 días antes) o la última anterior
+  // nota de crédito (resta) o de débito (suma): ajusta la factura asociada; si no viene, la del mismo monto (hasta 60 días antes) o la última anterior
   const monto = (pref === 'NC' ? -1 : 1) * Math.abs(f.total_con_iva);
   const antes = compras.filter(p => p.m != null && p.f <= f.fecha).sort((a, b) => b.f.localeCompare(a.f));
-  const p = antes.find(p => Math.abs((p.m as number) + monto) <= 1 && dias(p.f, f.fecha) <= 60) ?? antes[0];
+  const p = (f.id_asociado ? compras.find(p => p.cb === f.id_asociado) : undefined)
+    ?? antes.find(p => Math.abs((p.m as number) + monto) <= 1 && dias(p.f, f.fecha) <= 60) ?? antes[0];
   if (!p) return 'sin_factura';
   p.m = r2((p.m as number) + monto);
   p.ajustes = [...(p.ajustes ?? []), { id: f.id_comprobante, f: f.fecha, numero: `${f.tipo_fc}-${f.numero}`, monto }];

@@ -94,7 +94,9 @@
     if (b.id === 'cb-prueba') accion(async () => {
       progreso('Probando la conexión…');
       const r = await llamar({ prueba: true });
-      progreso(`Conexión bien. Últimos 30 días: ${r.en_esta_pagina} comprobantes en la primera página (${r.paginas} páginas). Tipos: ${A.esc((r.tipos || []).join(', '))}.<br>Campos del comprobante: ${A.esc((r.campos_comprobante || []).join(', '))}<br>Campos del cliente: ${A.esc((r.campos_cliente || []).join(', '))}`);
+      const e = r.como_se_carga;
+      const ej = e ? `<br><b>Ejemplo para comparar con Contabilium:</b> ${A.esc(e.tipo_fc)} ${A.esc(e.numero)} · ${A.esc(e.razon_social)} · ${A.fd(e.fecha)} · total ${A.money2(e.total_con_iva)} (sin IVA ${A.money2(e.total_sin_iva)})` : '';
+      progreso(`Conexión bien. Últimos 30 días: ${r.en_esta_pagina} comprobantes en la primera página (${r.paginas} páginas). Tipos: ${A.esc((r.tipos || []).join(', '))}.${ej}<br>Campos del comprobante: ${A.esc((r.campos_comprobante || []).join(', '))}<br>Campos del cliente: ${A.esc((r.campos_cliente || []).join(', '))}`);
     });
     else if (b.id === 'cb-ahora') accion(async () => {
       progreso('Trayendo facturas…');
