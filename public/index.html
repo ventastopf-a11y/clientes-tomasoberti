@@ -242,6 +242,7 @@ label.chk { display: flex; gap: 8px; align-items: center; font-size: 13px; }
 .facts div { background: var(--surface); padding: 9px 11px; display: grid; gap: 2px; }
 .facts span { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
 .facts b { font-size: 14px; font-variant-numeric: tabular-nums; }
+.facts .dto-in { font: inherit; font-weight: 700; width: 100%; max-width: 140px; padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: inherit; }
 .alertbox { border-radius: var(--r); padding: 10px 12px; font-size: 13px; display: grid; gap: 4px; }
 .alertbox.bad { background: var(--bad-soft); color: var(--bad); }
 .alertbox.warn { background: var(--warn-soft); color: var(--warn); }
@@ -389,7 +390,7 @@ const TPL = [
 // ---------- estado ----------
 const S = { clientes: new Map(), ingresos: [], movs: [], prosp: [], viajes: [], falta: {}, pf: { etapa: 'En curso', q: '' }, cfg: { ...DEF }, cfgVer: false, loaded: { c: false, i: false, m: false },
   cc: { q: '', ver: 'todos', sort: 'saldo' }, mv: { q: '', tipo: '', desde: '', hasta: '', viejos: false }, tab: 'hoy', open: null, dirty: false, tpl: null,
-  f: { q: '', camp: '', estado: '', pago: '', zona: '', alerta: '', sort: 'atencion' }, rec: { vel: '', est: '' }, kb: { q: '', estado: '', zona: '', chip: '', etapa: '', sort: 'prox', dir: 1, page: 0, size: 20, vista: 'tablero', orden: 'prioridad', mostrar: 6 } };
+  f: { q: '', camp: '', estado: '', pago: '', zona: '', sort: 'nombre' }, rec: { vel: '', est: '' }, kb: { q: '', estado: '', zona: '', chip: '', etapa: '', sort: 'prox', dir: 1, page: 0, size: 20, vista: 'tablero', orden: 'prioridad', mostrar: 6 } };
 const D = new Map();
 let db = null;
 
@@ -643,34 +644,26 @@ function renderClientesStatic() {
   const zonas = [...new Set([...ZONAS, ...[...S.clientes.values()].map(c => c.zona || '')])];
   $('#tab-static').innerHTML = `<div class="filters">
     <input type="search" id="f-q" list="dl-todos" autocomplete="off" placeholder="Buscar por nombre, marca, nota o teléfono" value="${esc(f.q)}">
-    <select id="f-estado" aria-label="Estado"><option value="">Todos los estados</option>${ESTADOS.map(v => `<option${v === f.estado ? ' selected' : ''}>${v}</option>`).join('')}</select>
-    <select id="f-alerta" aria-label="Alerta"><option value="">Con o sin alerta</option>${[['any', 'Con alguna alerta'], ['min', 'Mínimo en curso'], ['repo', 'Reposición'], ...(OCULTAS.includes('ingresos') ? [] : [['ing', 'Ingreso para avisar']]), ['pend', 'Pedido pendiente'], ['recon', 'Recontactar']].map(([v, t]) => `<option value="${v}"${v === f.alerta ? ' selected' : ''}>${t}</option>`).join('')}</select>
-    <select id="f-pago" aria-label="Pago"><option value="">Todas las formas de pago</option>${PAGO.slice(1).map(v => `<option${v === f.pago ? ' selected' : ''}>${v}</option>`).join('')}<option value="__none"${f.pago === '__none' ? ' selected' : ''}>Pago sin cargar</option></select>
+    <select id="f-estado" aria-label="Estado"><option value="">Todos los estados</option>${[...ESTADOS, 'Mínimo en curso'].map(v => `<option${v === f.estado ? ' selected' : ''}>${v}</option>`).join('')}</select>
+    <select id="f-pago" aria-label="Pago"><option value="">Todas las formas de pago</option>${['Cuenta corriente', 'Efectivo', 'Transferencia'].map(v => `<option${v === f.pago ? ' selected' : ''}>${v}</option>`).join('')}</select>
     <select id="f-zona" aria-label="Zona"><option value="">Todas las zonas</option>${zonas.filter(Boolean).map(v => `<option${v === f.zona ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>
-    <select id="f-sort" aria-label="Orden">${[['atencion', 'Orden: atención'], ['nombre', 'Orden: nombre'], ['dias', 'Orden: días sin comprar'], ['ticket', 'Orden: monto última compra'], ['prox', 'Orden: próxima compra'], ['total', 'Orden: compras 12 meses']].map(([v, t]) => `<option value="${v}"${v === f.sort ? ' selected' : ''}>${t}</option>`).join('')}</select>
+    <select id="f-sort" aria-label="Orden">${[['nombre', 'Orden: nombre'], ['dias', 'Orden: días sin comprar']].map(([v, t]) => `<option value="${v}"${v === f.sort ? ' selected' : ''}>${t}</option>`).join('')}</select>
   </div>`;
 }
 // en Clientes no se muestran los seguimientos: esos se ven en Hoy
 const CLI_ALERTAS = ['min', 'repo', 'ing', 'pend', 'recon'];
-const atencionCli = d => d.al.reduce((m, a) => (CLI_ALERTAS.includes(a.k) ? Math.max(m, a.w) : m), 0);
 function filtered() {
   const f = S.f, q = norm(f.q);
   let A = all().filter(d => {
     const c = d.c;
-    if (f.estado && d.estado !== f.estado) return false;
-    if (f.pago === '__none' ? c.pago : (f.pago && c.pago !== f.pago)) return false;
+    if (f.estado === 'Mínimo en curso' ? !(d.minimo && d.minimo.estado === 'abierto') : (f.estado && d.estado !== f.estado)) return false;
+    if (f.pago && c.pago !== f.pago) return false;
     if (f.zona && c.zona !== f.zona) return false;
-    if (f.alerta === 'any' ? !d.al.some(a => a.k !== 'seg') : (f.alerta && !d.al.some(a => a.k === f.alerta))) return false;
     if (q && !norm([c.nombre, c.apodo, c.marcas, c.espera, c.datos, c.notas, c.tel, c.facturar].join(' ')).includes(q)) return false;
     return true;
   });
   const s = f.sort, nn = v => v == null ? Infinity : v;
-  A.sort(s === 'nombre' ? (a, b) => a.c.nombre.localeCompare(b.c.nombre)
-    : s === 'dias' ? (a, b) => nn(a.dias) - nn(b.dias)
-    : s === 'ticket' ? (a, b) => (b.ticket || 0) - (a.ticket || 0)
-    : s === 'prox' ? (a, b) => nn(a.diasProx) - nn(b.diasProx)
-    : s === 'total' ? (a, b) => b.total12 - a.total12
-    : (a, b) => atencionCli(b) - atencionCli(a) || nn(a.dias) - nn(b.dias));
+  A.sort(s === 'dias' ? (a, b) => nn(a.dias) - nn(b.dias) : (a, b) => a.c.nombre.localeCompare(b.c.nombre));
   return A;
 }
 function renderClientes() {
@@ -1752,12 +1745,7 @@ function renderDrawer() {
 
   <div class="facts">
     <div><span>Última compra</span><b>${ult ? `${money(ult.m)} <small class="muted">${fd(ult.f)}</small>` : '—'}</b></div>
-    <div><span>Días sin comprar</span><b>${d.dias ?? '—'}</b></div>
-    <div><span>Compra cada</span><b>${d.cada ? d.cada + ' días' : '—'}</b></div>
-    <div><span>Próx. compra</span><b>${d.prox ? fd(d.prox) : '—'}</b></div>
-    <div><span>Últimos 12 meses</span><b>${money(d.total12)}</b></div>
-    <div><span>Descuento</span><b>${esc(c.descuento || '—')}${c.aplicaEn && c.aplicaEn !== 'General' ? ` <small class="muted">${esc(c.aplicaEn)}</small>` : ''}</b></div>
-    <div><span>Pago</span><b>${esc(c.pago || '—')}</b></div>
+    <div><span>Descuento</span><b><input class="dto-in" data-cid="${esc(d.id)}" value="${esc(c.descuento || '')}" placeholder="Ej.: 10%" aria-label="Descuento">${c.aplicaEn && c.aplicaEn !== 'General' ? ` <small class="muted">${esc(c.aplicaEn)}</small>` : ''}</b></div>
   </div>
 
   ${c.espera || c.marcas || c.datos || c.notas ? `<div class="card card-b d-info">${c.espera ? `<div><span class="muted">Le interesa / espera:</span> <b>${esc(c.espera)}</b></div>` : ''}${c.marcas ? `<div><span class="muted">Usa:</span> ${esc(c.marcas)}</div>` : ''}${c.datos ? `<div><span class="muted">Para venderle:</span> ${esc(c.datos)}</div>` : ''}${c.notas ? `<div><span class="muted">Notas:</span> ${esc(c.notas)}</div>` : ''}</div>` : ''}
@@ -2033,7 +2021,12 @@ document.addEventListener('change', e => {
   if (t.id === 'mv-viejos') { S.mv.viejos = t.checked; renderDyn(); return; }
   const ccmap = { 'cc-sort': ['cc', 'sort'], 'mv-tipo': ['mv', 'tipo'], 'mv-desde': ['mv', 'desde'], 'mv-hasta': ['mv', 'hasta'] };
   if (ccmap[t.id]) { const [k, f] = ccmap[t.id]; S[k][f] = t.value; renderDyn(); return; }
-  const fmap = { 'f-estado': 'estado', 'f-pago': 'pago', 'f-zona': 'zona', 'f-sort': 'sort', 'f-alerta': 'alerta' };
+  if (t.classList && t.classList.contains('dto-in')) {
+    const c = S.clientes.get(t.dataset.cid), v = t.value.trim();
+    if (c && v !== (c.descuento || '')) write(() => cref(t.dataset.cid).update({ descuento: v, aplicaEn: v ? (c.aplicaEn || 'General') : '' }), v ? 'Descuento: ' + v : 'Descuento borrado');
+    return;
+  }
+  const fmap = { 'f-estado': 'estado', 'f-pago': 'pago', 'f-zona': 'zona', 'f-sort': 'sort' };
   if (fmap[t.id]) { S.f[fmap[t.id]] = t.value; renderClientes(); }
 });
 let qT;
