@@ -28,7 +28,7 @@ Los datos de clientes **no** se guardan en este repositorio.
 3. **Deploy.** El build (`npm run build`) arma `dist/` con `config.js`.
 
 ### 3. Contabilium: facturas de los clientes de la cartera
-Se trae solo todos los días. Solo entran facturas, notas de crédito y notas de débito de clientes **que ya están en la cartera**; nunca se crean clientes. El cruce es por Id de Contabilium, CUIT o nombre (el nombre del cliente o "Facturar a nombre de"), y solo cuando hay un único cliente posible. Lo demás queda en **Ajustes → Clientes de Contabilium sin vincular**, para vincularlo a mano o marcarlo como "No es de la cartera".
+Se trae solo todos los días. Un cliente nuevo se carga a mano en la app y en la siguiente carga se vincula solo, con sus facturas anteriores. Solo entran facturas, notas de crédito y notas de débito de clientes **que ya están en la cartera**; nunca se crean clientes. El cruce es por Id de Contabilium, CUIT o nombre (el nombre del cliente o "Facturar a nombre de"), y solo cuando hay un único cliente posible. Lo demás queda en **Ajustes → Clientes de Contabilium sin vincular**, para vincularlo a mano o marcarlo como "No es de la cartera".
 
 - La factura entra como compra en la ficha, con número y artículos. Si esa compra ya estaba cargada a mano (mismo número, o mismo monto ±$1 y fecha ±3 días), se completa en vez de duplicarse.
 - Las notas de crédito restan de la factura que anulan (o de la última anterior) y las de débito suman. Si la factura queda en cero, sale de la ficha.

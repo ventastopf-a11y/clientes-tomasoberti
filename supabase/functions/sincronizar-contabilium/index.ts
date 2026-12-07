@@ -84,6 +84,11 @@ Deno.serve(async req => {
       return filas.map((p): Fila => ({ id_comprobante: txt(p.id_comprobante), id_cliente_contabilium: txt(p.id_cliente), razon_social: txt(p.razon_social), cuit: (p.cuit as string) ?? null,
         numero: txt(p.numero), tipo_fc: txt(p.tipo), fecha: txt(p.fecha), total_con_iva: Number(p.total) || 0, total_sin_iva: null }));
     },
+    async clientesPendientes() {
+      const filas = await ok(db.from('contabilium_sin_vincular').select('id_cliente, razon_social, cuit')) as Record<string, unknown>[];
+      return filas.map((p): Fila => ({ id_comprobante: '', id_cliente_contabilium: txt(p.id_cliente), razon_social: txt(p.razon_social), cuit: (p.cuit as string) ?? null,
+        numero: '', tipo_fc: '', fecha: '', total_con_iva: 0, total_sin_iva: null }));
+    },
     async borrarPendientes(idCb) { await ok(db.from('contabilium_pendientes').delete().eq('id_cliente', idCb)); },
   };
 

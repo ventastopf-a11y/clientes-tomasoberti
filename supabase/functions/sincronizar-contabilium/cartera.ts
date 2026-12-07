@@ -110,6 +110,8 @@ export type Base = {
   modificar(cid: string, cambio: (c: Cliente) => boolean): Promise<void>;
   guardarPendientes(filas: Fila[]): Promise<void>;
   pendientesDe(idCb: string): Promise<Fila[]>;
+  // un comprobante por cada cliente de Contabilium sin vincular (para volver a intentar el cruce)
+  clientesPendientes(): Promise<Fila[]>;
   borrarPendientes(idCb: string): Promise<void>;
 };
 export type Resumen = { leidos: number; nuevas: number; completadas: number; ajustes: number; vinculados: number; sin_vincular: number };
@@ -155,6 +157,15 @@ export async function sincronizar({ api, base, desde, hasta, limiteMs = 110_000,
   const clientes = await base.clientes(), ignorados = await base.ignorados();
   const ix = indice(clientes);
   const pendientes = new Set<string>();
+  // clientes cargados a mano después: se cruzan con lo que había quedado sin vincular, aunque no tengan facturas nuevas
+  for (const f of await base.clientesPendientes()) {
+    if (ignorados.has(f.id_cliente_contabilium)) continue;
+    const cid = buscar(ix, clientes, f);
+    if (!cid) { pendientes.add(f.id_cliente_contabilium); continue; }
+    (clientes.get(cid) as Cliente).idContabilium = f.id_cliente_contabilium; ix.porId.set(f.id_cliente_contabilium, cid);
+    const x = await vincular({ api, base, idCb: f.id_cliente_contabilium, cid });
+    for (const k of ['nuevas', 'completadas', 'ajustes', 'vinculados'] as const) r[k] += x[k];
+  }
   for (const [d, h] of tramos(desde, hasta)) {
     if (Date.now() - inicio > limiteMs) { r.completo = false; r.siguiente = d; break; }
     const lotes = new Map<string, { f: Fila; items: Item[] }[]>(), nuevosVinculos = new Map<string, string>(), sinCliente: Fila[] = [];
