@@ -17,7 +17,7 @@
     try {
       const [u, s] = await Promise.all([
         sb().from('contabilium_cargas').select('*').order('inicio', { ascending: false }).limit(1),
-        sb().from('contabilium_sin_vincular').select('*').order('ultima', { ascending: false }).limit(500),
+        sb().from('contabilium_sin_vincular').select('*').order('total', { ascending: false }).limit(500),
       ]);
       if (u.error || s.error) throw u.error || s.error;
       datos = { ultima: u.data[0] || null, sin: s.data };

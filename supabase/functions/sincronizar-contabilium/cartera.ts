@@ -154,7 +154,7 @@ export async function vincular({ api, base, idCb, cid }: { api: Api; base: Base;
 // Trae los comprobantes de un rango, de a un mes. Si se acerca el límite de tiempo, corta y devuelve desde dónde seguir.
 export async function sincronizar({ api, base, desde, hasta, limiteMs = 110_000, inicio = Date.now() }:
   { api: Api; base: Base; desde: string; hasta: string; limiteMs?: number; inicio?: number }) {
-  const r = { ...resumen(), completo: true, siguiente: null as string | null, hasta_procesado: null as string | null };
+  const r = { ...resumen(), paginas: 0, completo: true, siguiente: null as string | null, hasta_procesado: null as string | null };
   const clientes = await base.clientes(), ignorados = await base.ignorados();
   const ix = indice(clientes);
   const pendientes = new Set<string>();
@@ -170,14 +170,25 @@ export async function sincronizar({ api, base, desde, hasta, limiteMs = 110_000,
   for (const [d, h] of tramos(desde, hasta)) {
     if (Date.now() - inicio > limiteMs) { r.completo = false; r.siguiente = d; break; }
     const lotes = new Map<string, { f: Fila; items: Item[] }[]>(), nuevosVinculos = new Map<string, string>(), sinCliente: Fila[] = [];
-    for (let page = 1, paginas = 1; page <= paginas; page++) {
+    // Se sigue de página en página mientras vengan llenas, aunque Contabilium informe menos páginas;
+    // se corta si repite una página o si ya está pasando facturas anteriores al tramo (vienen de la más nueva a la más vieja).
+    let anterior = '', tam = 0;
+    for (let page = 1, paginas = 1; page <= paginas && page <= 3000; page++) {
       const p = await api.pagina(d, h, page);
-      paginas = p.paginas;
-      r.leidos += p.lista.length;
       if (!p.lista.length) break;
+      const primero = txt(p.lista[0].Id);
+      if (page > 1 && primero === anterior) break;
+      anterior = primero;
+      if (page === 1) tam = p.lista.length;
+      paginas = Math.max(p.paginas, p.lista.length >= tam ? page + 1 : page);
+      r.leidos += p.lista.length;
+      r.paginas++;
+      const fechas = p.lista.map(c => txt(c.FechaEmision).slice(0, 10)).filter(Boolean);
+      if (fechas.length && fechas.every(x => x < d)) break;
       for (const c of p.lista) {
         if (!esVenta(c.TipoFc) || !txt(c.Id) || !txt(c.IdCliente)) continue;
         const f = aFila(c);
+        if (f.fecha && (f.fecha < d || f.fecha > h)) continue; // fuera del tramo: lo lee el tramo que corresponde
         if (ignorados.has(f.id_cliente_contabilium)) continue;
         const cid = buscar(ix, clientes, f);
         if (!cid) { sinCliente.push(f); pendientes.add(f.id_cliente_contabilium); continue; }
