@@ -10,12 +10,12 @@
 // Pedido (JSON, todo opcional):
 //   {}                                         → desde la última carga (o los últimos 7 días) hasta hoy
 //   { "desde": "2025-01-01", "hasta": "..." }  → ese rango (el historial se carga de a tramos)
-//   { "prueba": true }                         → no guarda nada: muestra los campos que devuelve Contabilium
+//   { "prueba": true }                         → no guarda nada: muestra una factura de la cartera con todos sus campos
 //   { "vincular": { "id_cliente": "123", "cid": "c-..." } } → vincula a mano y pasa sus comprobantes
 //   { "ignorar": { "id_cliente": "123", "razon_social": "..." } } → no es de la cartera: no vuelve a aparecer
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
-import { crearApi, hoyAR, aFila, cuitDe, type Fila } from './contabilium.ts';
-import { sincronizar, vincular, type Base, type Cliente } from './cartera.ts';
+import { crearApi, hoyAR, aFila, esVenta, type Fila } from './contabilium.ts';
+import { sincronizar, vincular, indice, buscar, type Base, type Cliente } from './cartera.ts';
 
 const env = (k: string) => Deno.env.get(k) ?? '';
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
@@ -41,18 +41,6 @@ Deno.serve(async req => {
   const pedido = await req.json().catch(() => ({})) as Record<string, unknown>;
   const api = crearApi({ email: env('CONTABILIUM_EMAIL'), apiKey: env('CONTABILIUM_API_KEY') });
   const hoy = hoyAR();
-
-  // modo prueba: muestra qué campos trae Contabilium, sin guardar nada
-  if (pedido.prueba) {
-    try {
-      const { lista, paginas } = await api.pagina(restarDias(hoy, 30), hoy, 1);
-      const primero = lista[0] ?? {};
-      const cliente = primero.IdCliente ? await api.cliente(String(primero.IdCliente)).catch(e => ({ error: String(e.message) })) : {};
-      return responder({ ok: true, paginas, en_esta_pagina: lista.length, campos_comprobante: Object.keys(primero), como_se_carga: lista[0] ? aFila(primero) : null,
-        trae_items: Array.isArray(primero.Items), campos_item: Array.isArray(primero.Items) && primero.Items[0] ? Object.keys(primero.Items[0]) : [],
-        campos_cliente: Object.keys(cliente), cuit_cliente: cuitDe(cliente as Record<string, unknown>), tipos: [...new Set(lista.map(c => c.TipoFc))] });
-    } catch (e) { return responder({ ok: false, error: String((e as Error).message) }, 502); }
-  }
 
   const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
   const ok = async <T>(p: PromiseLike<{ data: T; error: { message: string } | null }>) => { const { data, error } = await p; if (error) throw new Error(error.message); return data; };
@@ -91,6 +79,32 @@ Deno.serve(async req => {
     },
     async borrarPendientes(idCb) { await ok(db.from('contabilium_pendientes').delete().eq('id_cliente', idCb)); },
   };
+
+  // modo prueba: no guarda nada. Busca una factura de un cliente de la cartera y muestra sus campos con los valores,
+  // en la búsqueda y en el comprobante completo, para confirmar de qué campo sale cada dato.
+  if (pedido.prueba) {
+    try {
+      const clientes = await base.clientes(), ix = indice(clientes);
+      let elegido: Record<string, unknown> | null = null, cid: string | null = null, paginas = 1, total = 0;
+      for (let page = 1; page <= Math.min(paginas, 10) && !elegido; page++) {
+        const p = await api.pagina(restarDias(hoy, 60), hoy, page);
+        paginas = p.paginas; total += p.lista.length;
+        for (const c of p.lista) {
+          if (!esVenta(c.TipoFc)) continue;
+          const id = buscar(ix, clientes, aFila(c));
+          if (id) { elegido = c; cid = id; break; }
+        }
+      }
+      if (!elegido) return responder({ ok: true, paginas, en_esta_pagina: total, tipos: [], campos_comprobante: ['No encontré facturas de clientes de la cartera en los últimos 60 días (revisé hasta 10 páginas)'], campos_cliente: [] });
+      const det = await api.detalle(String(elegido.Id)).catch(e => ({ error: String((e as Error).message) } as Record<string, unknown>));
+      const valores = (o: Record<string, unknown>, pre = '') => Object.entries(o)
+        .filter(([, v]) => v == null || typeof v !== 'object')
+        .map(([k, v]) => `${pre}${k}: ${v == null ? '—' : String(v).slice(0, 40)}`);
+      const item = (Array.isArray(det.Items) && det.Items[0]) || (Array.isArray(elegido.Items) && elegido.Items[0]) || {};
+      return responder({ ok: true, paginas, en_esta_pagina: total, tipos: [String(elegido.TipoFc)], como_se_carga: { ...aFila(elegido), razon_social: `${aFila(elegido).razon_social} (en la cartera: ${clientes.get(cid as string)?.nombre})` },
+        campos_comprobante: [...valores(elegido, 'búsqueda.'), ...valores(det, 'completo.')], campos_cliente: valores(item as Record<string, unknown>, 'artículo.') });
+    } catch (e) { return responder({ ok: false, error: String((e as Error).message) }, 502); }
+  }
 
   try {
     // vincular a mano o marcar como "no es de la cartera"
