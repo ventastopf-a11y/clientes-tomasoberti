@@ -18,7 +18,13 @@ export type Fila = {
 export type Item = { id_comprobante: string; codigo: string; concepto: string; cantidad: number | null; precio_unitario: number | null; subtotal: number | null };
 
 const txt = (v: unknown) => (v == null ? '' : String(v)).trim();
-const num = (v: unknown) => { if (v == null || txt(v) === '') return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
+// Contabilium manda los importes como número (1347.10) o como texto con formato argentino ("64.050,00")
+export const num = (v: unknown) => {
+  if (v == null || txt(v) === '') return null;
+  const s = txt(v);
+  const n = typeof v === 'number' ? v : Number(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s);
+  return Number.isFinite(n) ? n : null;
+};
 const digitos = (v: unknown) => txt(v).replace(/\D/g, '') || null;
 // número con punto de venta, como en el PDF: 00003-00001234 (Contabilium a veces lo manda aparte)
 export const numeroDe = (c: Json) => {
@@ -34,13 +40,20 @@ export function aFila(c: Json): Fila {
   return {
     id_comprobante: txt(c.Id), id_cliente_contabilium: txt(c.IdCliente), razon_social: txt(c.RazonSocial), cuit: cuitDe(c),
     numero: numeroDe(c), tipo_fc: txt(c.TipoFc).toUpperCase(), fecha: txt(c.FechaEmision).slice(0, 10),
-    total_con_iva: num(c.ImporteTotalBruto) ?? 0, total_sin_iva: num(c.ImporteTotalNeto),
-    id_asociado: txt(c.IdComprobanteAsociado) || undefined,
+    // en Contabilium "Neto" es el total final (con IVA) y "Bruto" el importe sin IVA
+    total_con_iva: num(c.ImporteTotalNeto) ?? 0, total_sin_iva: num(c.ImporteTotalBruto),
+    id_asociado: txt(c.IdComprobanteAsociado).replace(/^0$/, '') || undefined,
   };
 }
-export const aItems = (id: string, items: unknown) => (Array.isArray(items) ? items : []).map((i: Json): Item => ({
-  id_comprobante: id, codigo: txt(i.Codigo), concepto: txt(i.Concepto), cantidad: num(i.Cantidad), precio_unitario: num(i.PrecioUnitario), subtotal: num(i.Subtotal),
-}));
+// Los artículos traen precio unitario sin IVA, cantidad, % de IVA y % de bonificación: se pasan a importes con IVA,
+// igual que el total de la compra
+const r2 = (n: number) => Math.round(n * 100) / 100;
+export const aItems = (id: string, items: unknown) => (Array.isArray(items) ? items : []).map((i: Json): Item => {
+  const cant = num(i.Cantidad), pu = num(i.PrecioUnitario), iva = 1 + (num(i.Iva) ?? 0) / 100, bonif = 1 - (num(i.Bonificacion) ?? 0) / 100;
+  const puIva = pu == null ? null : r2(pu * iva * bonif);
+  return { id_comprobante: id, codigo: txt(i.Codigo), concepto: txt(i.Concepto), cantidad: cant, precio_unitario: puIva,
+    subtotal: num(i.Subtotal) ?? (puIva != null && cant != null ? r2(puIva * cant) : null) };
+});
 
 // Partes de hasta `dias` días entre dos fechas (AAAA-MM-DD), ambas incluidas
 export function tramos(desde: string, hasta: string, dias = 31) {
