@@ -80,29 +80,35 @@ Deno.serve(async req => {
     async borrarPendientes(idCb) { await ok(db.from('contabilium_pendientes').delete().eq('id_cliente', idCb)); },
   };
 
-  // modo prueba: no guarda nada. Busca una factura de un cliente de la cartera y muestra sus campos con los valores,
-  // en la búsqueda y en el comprobante completo, para confirmar de qué campo sale cada dato.
+  // modo prueba: no guarda nada. Diagnóstico de los últimos 7 días: páginas, fechas, qué cruza con la cartera
+  // y las facturas más grandes con el nombre tal como figura en Contabilium.
   if (pedido.prueba) {
     try {
-      const clientes = await base.clientes(), ix = indice(clientes);
-      let elegido: Record<string, unknown> | null = null, cid: string | null = null, paginas = 1, total = 0;
-      for (let page = 1; page <= Math.min(paginas, 10) && !elegido; page++) {
-        const p = await api.pagina(restarDias(hoy, 60), hoy, page);
-        paginas = p.paginas; total += p.lista.length;
-        for (const c of p.lista) {
-          if (!esVenta(c.TipoFc)) continue;
-          const id = buscar(ix, clientes, aFila(c));
-          if (id) { elegido = c; cid = id; break; }
-        }
+      const clientes = await base.clientes(), ix = indice(clientes), desde = restarDias(hoy, 7);
+      const lineas: string[] = [], ventas: { f: Fila; cid: string | null }[] = [];
+      let informa = 0, leidas = 0, anterior = '', tam = 0;
+      for (let page = 1, paginas = 1; page <= paginas && page <= 60; page++) {
+        const p = await api.pagina(desde, hoy, page);
+        if (page === 1) informa = p.paginas;
+        if (!p.lista.length) { lineas.push(`página ${page}: vacía`); break; }
+        const primero = txt(p.lista[0].Id);
+        if (page > 1 && primero === anterior) { lineas.push(`página ${page}: repite la anterior`); break; }
+        anterior = primero; if (page === 1) tam = p.lista.length;
+        paginas = Math.max(p.paginas, p.lista.length >= tam ? page + 1 : page);
+        leidas++;
+        const fs = p.lista.map(c => txt(c.FechaEmision).slice(0, 10)).sort();
+        lineas.push(`página ${page}: ${p.lista.length} del ${fs[0]} al ${fs.at(-1)}`);
+        for (const c of p.lista) if (esVenta(c.TipoFc)) { const f = aFila(c); ventas.push({ f, cid: buscar(ix, clientes, f) }); }
+        if (fs.every(x => x < desde)) break;
       }
-      if (!elegido) return responder({ ok: true, paginas, en_esta_pagina: total, tipos: [], campos_comprobante: ['No encontré facturas de clientes de la cartera en los últimos 60 días (revisé hasta 10 páginas)'], campos_cliente: [] });
-      const det = await api.detalle(String(elegido.Id)).catch(e => ({ error: String((e as Error).message) } as Record<string, unknown>));
-      const valores = (o: Record<string, unknown>, pre = '') => Object.entries(o)
-        .filter(([, v]) => v == null || typeof v !== 'object')
-        .map(([k, v]) => `${pre}${k}: ${v == null ? '—' : String(v).slice(0, 40)}`);
-      const item = (Array.isArray(det.Items) && det.Items[0]) || (Array.isArray(elegido.Items) && elegido.Items[0]) || {};
-      return responder({ ok: true, paginas, en_esta_pagina: total, tipos: [String(elegido.TipoFc)], como_se_carga: { ...aFila(elegido), razon_social: `${aFila(elegido).razon_social} (en la cartera: ${clientes.get(cid as string)?.nombre})` },
-        campos_comprobante: [...valores(elegido, 'búsqueda.'), ...valores(det, 'completo.')], campos_cliente: valores(item as Record<string, unknown>, 'artículo.') });
+      const cruzan = ventas.filter(v => v.cid);
+      const grandes = [...ventas].sort((a, b) => b.f.total_con_iva - a.f.total_con_iva).slice(0, 25);
+      const ej = cruzan[0] ?? ventas[0];
+      return responder({ ok: true, paginas: informa, en_esta_pagina: ventas.length, tipos: [...new Set(ventas.map(v => v.f.tipo_fc))],
+        como_se_carga: ej ? { ...ej.f, razon_social: `${ej.f.razon_social}${ej.cid ? ` (en la cartera: ${clientes.get(ej.cid)?.nombre})` : ' (no cruza con la cartera)'}` } : null,
+        campos_comprobante: [`Desde ${desde}: Contabilium informa ${informa} páginas; se leyeron ${leidas}; ${ventas.length} facturas/notas`, ...lineas,
+          `CRUZAN CON LA CARTERA: ${cruzan.length}`, ...cruzan.slice(0, 40).map(v => `${v.f.razon_social} → ${clientes.get(v.cid as string)?.nombre} (${v.f.fecha} $${v.f.total_con_iva})`)],
+        campos_cliente: [`LAS 25 MÁS GRANDES DE LA SEMANA`, ...grandes.map(v => `${v.f.razon_social} · ${v.f.tipo_fc} ${v.f.fecha} · $${v.f.total_con_iva}${v.cid ? ' · cruza' : ''}`)] });
     } catch (e) { return responder({ ok: false, error: String((e as Error).message) }, 502); }
   }
 
