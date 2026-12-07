@@ -2,6 +2,7 @@
 import { $, esc, aviso, mensajeError, tarjeta } from './util.js';
 import { sb, q, cargarConfiguracion } from './base.js';
 import { ui } from './acciones.js';
+import { mostrarContabilium } from './contabilium.js';
 
 // cómo se muestra cada parámetro (la descripción larga viene de la base)
 const NOMBRES = {
@@ -23,7 +24,11 @@ export async function mostrar(main) {
       ${tarjeta('Números del negocio', `<div class="card-b">${ps.map(filaP).join('')}</div>`, { hint: 'Todo el sistema los lee de acá' })}
       ${tarjeta('Acción por estado', `<div class="card-b"><div class="estado-row sub"><span>Estado</span><span>Acción sugerida</span><span>Plazo (días)</span></div>${es.map(filaE).join('')}</div>`,
         { hint: 'La tarea automática usa esta acción y vence a los días del plazo' })}
-      <div class="form-actions"><button class="btn primary">Guardar cambios</button></div></form>`;
+      <div class="form-actions"><button class="btn primary">Guardar cambios</button></div></form>
+    <div id="cb-zona"></div>`;
+  mostrarContabilium($('#cb-zona')).catch(e => {
+    $('#cb-zona').innerHTML = `<div class="card"><div class="empty">No se pudo leer la sección de Contabilium: ${esc(e.message)}. ¿Se corrió supabase/v2/contabilium.sql?</div></div>`;
+  });
   $('#f-param').addEventListener('submit', async ev => {
     ev.preventDefault();
     const f = ev.target, btn = f.querySelector('button.primary');

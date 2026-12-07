@@ -31,6 +31,17 @@ Los datos de clientes **no** se guardan en este repositorio (`seed*.sql` está e
 2. **Deployments:** volver a desplegar la rama `v2` y abrir su enlace de vista previa.
 3. Cuando Tomás apruebe, se pasa `v2` a `main` y se cambian las variables de Production.
 
+### 3. Contabilium: facturas de los clientes de la cartera
+Se trae sola todos los días. Solo entran comprobantes (facturas, notas de crédito y débito) de clientes **que ya están en la cartera**; nunca se crean clientes nuevos. El cruce es por Id de Contabilium, CUIT o nombre (razón social o la línea "Facturar a:" de las notas). Lo que no cruza sin dudas queda en **Parámetros → Clientes de Contabilium sin vincular**, para vincularlo a mano o marcarlo como "No es de la cartera".
+
+1. **SQL Editor:** correr `supabase/v2/contabilium.sql`.
+2. **Edge Functions → Deploy a new function → Via Editor:** nombre `sincronizar-contabilium`, con los dos archivos de `supabase/functions/sincronizar-contabilium/` (`index.ts` y `contabilium.ts`). En la configuración de la función, **desactivar "Verify JWT"** (la función controla sola quién la llama).
+3. **Edge Functions → Secrets:** cargar `CONTABILIUM_EMAIL` (el usuario de Contabilium), `CONTABILIUM_API_KEY` (Contabilium → Configuración → API) y `CLAVE_SINCRONIZACION` (una clave larga inventada). Se cargan solo ahí, nunca en el código ni en el chat.
+4. **SQL Editor:** abrir `supabase/v2/programar-sincronizacion.sql`, reemplazar `<URL del proyecto>` y `<CLAVE_SINCRONIZACION>` y correrlo. Queda programada todos los días a las 6:17.
+5. En la app, **Parámetros → Contabilium:** "Probar conexión" (no guarda nada), después "Cargar historial desde 01/01/25" y revisar la lista de sin vincular.
+
+Las compras cargadas a mano en la v1 se reemplazan por la factura de Contabilium cuando coinciden cliente, total (±$1) y fecha (±3 días).
+
 ## Seguridad
 - La clave *anon* es pública por diseño. Los datos los protegen las políticas de `supabase/v2/schema.sql`: solo los emails cargados en `permitidos` pueden leer y escribir, y solo los marcados con `movimientos` cargan pagos.
 - La clave *service_role* y la API Key de Contabilium van solo como secretos del servidor, nunca en el código, en el navegador ni en Vercel.
