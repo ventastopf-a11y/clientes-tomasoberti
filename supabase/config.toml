@@ -1,0 +1,4 @@
+# La llama el programador diario (sin sesión de usuario), así que no se exige JWT.
+# La función se cuida sola: pide la clave de sincronización o un usuario de `permitidos`.
+[functions.sincronizar-contabilium]
+verify_jwt = false

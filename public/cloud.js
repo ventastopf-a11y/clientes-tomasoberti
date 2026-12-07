@@ -9,6 +9,7 @@
     return;
   }
   const sb = window.supabase.createClient(CFG.url, CFG.anonKey, { auth: { persistSession: true, autoRefreshToken: true } });
+  window.CARTERA_SB = sb; // lo usa contabilium.js (con la sesión del usuario; las políticas de la base siguen aplicando)
   const BUCKET = 'comprobantes';
   const PAGE = 1000;
 

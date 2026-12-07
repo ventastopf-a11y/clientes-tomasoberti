@@ -2,6 +2,7 @@
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="cloud.js"></script>
+<script src="contabilium.js"></script>
 </head><body>
 <title>Cartera Mayorista</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1037,7 +1038,7 @@ function renderAjustes() {
   const c = S.cfg;
   const n = (id, l, v, extra = '') => `<label class="f">${l}<input type="number" name="${id}" value="${esc(v)}" min="0" ${extra}></label>`;
   $('#tab-static').innerHTML = '';
-  $('#tab-dyn').innerHTML = respaldoCard() + (puedeMov() ? ventasCard() : '') + card('Reglas de la cartera', 'Los cambios se aplican para todos', `<div class="card-b"><form class="grid" data-form="cfg">
+  $('#tab-dyn').innerHTML = respaldoCard() + '<div id="cb-zona"></div>' + (puedeMov() ? ventasCard() : '') + card('Reglas de la cartera', 'Los cambios se aplican para todos', `<div class="card-b"><form class="grid" data-form="cfg">
     ${n('minimo', 'Compra mínima mayorista ($)', c.minimo, 'step="1000"')}${n('ventana', 'Días para completar el mínimo', c.ventana)}
     ${n('eAct', 'Activo: hasta (días desde la última compra)', c.eAct)}${n('eRiesgo', 'En riesgo: hasta (después: Inactivo)', c.eRiesgo)}
     ${n('rcAct', 'Recontactar activos cada (días)', c.rcAct)}${n('rcRiesgo', 'Recontactar en riesgo cada', c.rcRiesgo)}${n('rcPerd', 'Recontactar inactivos cada', c.rcPerd)}
@@ -1046,6 +1047,7 @@ function renderAjustes() {
     <label class="f">Metas desde<input type="date" name="desde" value="${esc(c.desde)}"></label><label class="f">Metas hasta<input type="date" name="hasta" value="${esc(c.hasta)}"></label>
     <div class="form-actions"><button class="btn primary">Guardar reglas</button></div></form></div>`) +
     card('Mensajes de WhatsApp', 'Los que tienen beneficio necesitan el OK de Tomás', `<ul class="rows">${TPL.map(t => `<li><div class="main"><b>${esc(t.camp)} · ${esc(t.ver)}</b><div class="msg">${esc(t.txt)}</div></div><div class="side"><button class="btn sm" data-act="copy-tpl" data-tpl="${t.id}">Copiar</button></div></li>`).join('')}</ul>`);
+  if (window.Contabilium) window.Contabilium.montar({ clientes: S.clientes, esc, fd, money2, toast, card });
 }
 
 // ---------- cuentas corrientes ----------
@@ -2221,7 +2223,7 @@ function refresh() {
     recompute();
     if (S.loaded.c) aplicarSinRespuesta();
     fillDatalists();
-    if (document.activeElement && document.activeElement.closest('form[data-form="cfg"], .obs-in')) { /* no pisar lo que se está escribiendo */ } else renderDyn();
+    if (document.activeElement && document.activeElement.closest('form[data-form="cfg"], .obs-in, #cb-zona')) { /* no pisar lo que se está escribiendo */ } else renderDyn();
     if (S.open && !S.dirty) { const sc = $('#drawer').scrollTop; renderDrawer(); $('#drawer').scrollTop = sc; }
   });
 }
