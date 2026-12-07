@@ -61,3 +61,11 @@ drop policy if exists leer on public.contabilium_cargas;
 create policy leer on public.contabilium_cargas for select to authenticated using (public.es_permitido());
 grant select on public.contabilium_pendientes, public.contabilium_ignorados, public.contabilium_cargas, public.contabilium_sin_vincular to authenticated;
 revoke all on public.contabilium_pendientes, public.contabilium_ignorados, public.contabilium_cargas, public.contabilium_sin_vincular from anon;
+
+-- La función del servidor usa el rol service_role. En los proyectos nuevos de Supabase no recibe permisos solo:
+-- se los damos explícitamente (desde la app nadie gana permisos con esto).
+grant usage on schema public to service_role;
+grant select, insert, update, delete on public.clientes to service_role;
+grant select, insert, update, delete on public.contabilium_pendientes, public.contabilium_ignorados, public.contabilium_cargas to service_role;
+grant select on public.contabilium_sin_vincular to service_role;
+grant usage, select on all sequences in schema public to service_role;
