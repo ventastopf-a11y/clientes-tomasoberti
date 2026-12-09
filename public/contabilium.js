@@ -106,7 +106,8 @@
       let desde = '2025-01-01'; const t = { leidos: 0, nuevas: 0, completadas: 0, ajustes: 0, vinculados: 0 };
       for (let vuelta = 1; desde && vuelta <= 60; vuelta++) {
         progreso(`Cargando historial desde ${A.fd(desde)}… (parte ${vuelta}). No cierres la página.`);
-        const r = await llamar({ desde, hasta: hoy() });
+        // si una parte falla (corte de red o de tiempo), se reintenta una vez: lo ya cargado no se repite
+        const r = await llamar({ desde, hasta: hoy() }).catch(() => new Promise(ok => setTimeout(ok, 5000)).then(() => llamar({ desde, hasta: hoy() })));
         for (const k of Object.keys(t)) t[k] += r[k] || 0;
         desde = r.completo ? null : r.siguiente;
       }

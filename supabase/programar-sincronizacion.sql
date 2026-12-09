@@ -25,5 +25,5 @@ select cron.schedule('sincronizar-contabilium', '17 9 * * *', $$
     timeout_milliseconds := 150000)
 $$);
 
--- Para revisar las últimas corridas: select * from public.sincronizaciones order by inicio desc limit 10;
+-- Para revisar las últimas corridas: select * from public.contabilium_cargas order by inicio desc limit 10;
 -- Para dejar de correrla:            select cron.unschedule('sincronizar-contabilium');

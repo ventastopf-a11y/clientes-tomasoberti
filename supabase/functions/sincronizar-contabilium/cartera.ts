@@ -151,9 +151,11 @@ export async function vincular({ api, base, idCb, cid }: { api: Api; base: Base;
   return r;
 }
 
-// Trae los comprobantes de un rango, de a un mes. Si se acerca el límite de tiempo, corta y devuelve desde dónde seguir.
-export async function sincronizar({ api, base, desde, hasta, limiteMs = 110_000, inicio = Date.now() }:
-  { api: Api; base: Base; desde: string; hasta: string; limiteMs?: number; inicio?: number }) {
+// Trae los comprobantes de un rango, de a una semana. Supabase corta la función a los 150 segundos:
+// pasado `limiteMs` no empieza otra semana, y pasado `cortarMs` deja la semana a medias (sin guardar nada de ella)
+// y devuelve desde dónde seguir. Lo ya pasado a las fichas no se repite.
+export async function sincronizar({ api, base, desde, hasta, limiteMs = 70_000, cortarMs = 115_000, inicio = Date.now() }:
+  { api: Api; base: Base; desde: string; hasta: string; limiteMs?: number; cortarMs?: number; inicio?: number }) {
   const r = { ...resumen(), paginas: 0, completo: true, siguiente: null as string | null, hasta_procesado: null as string | null };
   const clientes = await base.clientes(), ignorados = await base.ignorados();
   const ix = indice(clientes);
@@ -167,13 +169,14 @@ export async function sincronizar({ api, base, desde, hasta, limiteMs = 110_000,
     const x = await vincular({ api, base, idCb: f.id_cliente_contabilium, cid });
     for (const k of ['nuevas', 'completadas', 'ajustes', 'vinculados'] as const) r[k] += x[k];
   }
-  for (const [d, h] of tramos(desde, hasta)) {
+  semanas: for (const [d, h] of tramos(desde, hasta, 7)) {
     if (Date.now() - inicio > limiteMs) { r.completo = false; r.siguiente = d; break; }
     const lotes = new Map<string, { f: Fila; items: Item[] }[]>(), nuevosVinculos = new Map<string, string>(), sinCliente: Fila[] = [];
     // Se sigue de página en página mientras vengan llenas, aunque Contabilium informe menos páginas;
     // se corta si repite una página o si ya está pasando facturas anteriores al tramo (vienen de la más nueva a la más vieja).
     let anterior = '', tam = 0;
     for (let page = 1, paginas = 1; page <= paginas && page <= 3000; page++) {
+      if (Date.now() - inicio > cortarMs) { r.completo = false; r.siguiente = d; break semanas; }
       const p = await api.pagina(d, h, page);
       if (!p.lista.length) break;
       const primero = txt(p.lista[0].Id);
