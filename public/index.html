@@ -371,8 +371,10 @@ const ESTADO_CLS = { 'Activo': 'ok', 'En riesgo': 'warn', 'Inactivo': 'bad', 'Si
 const ESTADOS = ['Activo', 'En riesgo', 'Inactivo', 'Sin dato'];
 
 // Secciones ocultas por ahora. El código y los datos quedan guardados: para volver a mostrarlas, sacalas de esta lista.
-const OCULTAS = ['ingresos', 'viajes'];
+const OCULTAS = ['ingresos', 'viajes', 'prospectos'];
 const FIRMA = 'Hola [Nombre], ¿cómo estás? Soy Pauli, de Tomás Oberti Supplies 😊\n';
+// mensajes que se muestran: el de prospectos no, mientras esa pestaña esté oculta
+const TPL_VER = () => TPL.filter(t => t.id !== 'pros' || !OCULTAS.includes('prospectos'));
 const TPL = [
   { id: 'repo', camp: 'Activo', ver: 'Reposición', txt: FIRMA + '¿Cómo te fue con [PRODUCTO/MARCA] que llevaste la última vez? Imagino que ya te estarás quedando corto con algo. ¿Querés que te arme el pedido para reponer?' },
   { id: 'nov', camp: 'Activo', ver: 'Novedad', txt: FIRMA + 'Te escribo porque nos entró [PRODUCTO/MARCA] y me acordé de vos, va bien con lo que venís usando. ¿Querés que te pase precios? Si te falta reponer algo más, lo sumamos al mismo envío.' },
@@ -623,7 +625,7 @@ function renderHoy() {
     + `<section class="sec"><div class="sec-h"><span class="sec-n">2</span><div><h2>Recontactar</h2><p>Les toca contacto según su estado (activos c/${S.cfg.rcAct} d · en riesgo c/${S.cfg.rcRiesgo} d · inactivos c/${S.cfg.rcPerd} d). En riesgo e inactivos van ordenados por chance de volver a comprar.</p></div></div>
         <div class="filters"><span class="seg" role="group" aria-label="Estado">${[['', `Todos (${recAll.length})`], ...['Activo', 'En riesgo', 'Inactivo'].map(e => [e, `${e === 'Activo' ? 'Activos' : e === 'Inactivo' ? 'Inactivos' : e} (${cuenta(e)})`])].map(([v, t]) => `<button data-act="hoy-est" data-v="${v}" aria-pressed="${f === v}">${t}</button>`).join('')}</span></div>
         <section class="card">${list(rec, recRow, 'Nadie para recontactar con este filtro.', 20, 'rec-' + f)}</section></section>`
-    + prospHoy();
+    + (OCULTAS.includes('prospectos') ? '' : prospHoy());
 }
 const estadoPillTxt = d => esc(d.estado);
 
@@ -1036,10 +1038,10 @@ function renderAjustes() {
     ${n('eAct', 'Activo: hasta (días desde la última compra)', c.eAct)}${n('eRiesgo', 'En riesgo: hasta (después: Inactivo)', c.eRiesgo)}
     ${n('rcAct', 'Recontactar activos cada (días)', c.rcAct)}${n('rcRiesgo', 'Recontactar en riesgo cada', c.rcRiesgo)}${n('rcPerd', 'Recontactar inactivos cada', c.rcPerd)}
     ${n('activo', 'Recuperado: más de X días sin compra mayorista', c.activo)}${n('riesgo', 'Reposición: avisar hasta X días sin comprar', c.riesgo)}
-    ${n('metaRecup', 'Meta: recuperados', c.metaRecup)}${n('metaVolver', 'Meta: volver a mayorista', c.metaVolver)}${n('metaNuevos', 'Meta: clientes nuevos', c.metaNuevos)}${n('metaProsp', 'Meta: prospectos contactados por semana', c.metaProsp)}
+    ${n('metaRecup', 'Meta: recuperados', c.metaRecup)}${n('metaVolver', 'Meta: volver a mayorista', c.metaVolver)}${n('metaNuevos', 'Meta: clientes nuevos', c.metaNuevos)}${OCULTAS.includes('prospectos') ? '' : n('metaProsp', 'Meta: prospectos contactados por semana', c.metaProsp)}
     <label class="f">Metas desde<input type="date" name="desde" value="${esc(c.desde)}"></label><label class="f">Metas hasta<input type="date" name="hasta" value="${esc(c.hasta)}"></label>
     <div class="form-actions"><button class="btn primary">Guardar reglas</button></div></form></div>`) +
-    card('Mensajes de WhatsApp', 'Los que tienen beneficio necesitan el OK de Tomás', `<ul class="rows">${TPL.map(t => `<li><div class="main"><b>${esc(t.camp)} · ${esc(t.ver)}</b><div class="msg">${esc(t.txt)}</div></div><div class="side"><button class="btn sm" data-act="copy-tpl" data-tpl="${t.id}">Copiar</button></div></li>`).join('')}</ul>`);
+    card('Mensajes de WhatsApp', 'Los que tienen beneficio necesitan el OK de Tomás', `<ul class="rows">${TPL_VER().map(t => `<li><div class="main"><b>${esc(t.camp)} · ${esc(t.ver)}</b><div class="msg">${esc(t.txt)}</div></div><div class="side"><button class="btn sm" data-act="copy-tpl" data-tpl="${t.id}">Copiar</button></div></li>`).join('')}</ul>`);
   if (window.Contabilium) window.Contabilium.montar({ clientes: S.clientes, esc, fd, money2, toast, card });
 }
 
@@ -1758,7 +1760,7 @@ function renderDrawer() {
     ${c.pendiente ? `<label class="chk full"><input type="checkbox" name="cierra" checked> Cierra el pedido pendiente</label>` : ''}
     <div class="form-actions"><button class="btn primary">Guardar compra</button></div></form>`, false)}
 
-  ${sec('msg', 'Mensaje sugerido', '', `<div style="display:grid;gap:8px"><select id="tpl-sel" aria-label="Mensaje">${TPL.map(t => `<option value="${t.id}"${t.id === tplId ? ' selected' : ''}>${esc(t.camp + ' · ' + t.ver)}</option>`).join('')}</select>
+  ${sec('msg', 'Mensaje sugerido', '', `<div style="display:grid;gap:8px"><select id="tpl-sel" aria-label="Mensaje">${TPL_VER().map(t => `<option value="${t.id}"${t.id === tplId ? ' selected' : ''}>${esc(t.camp + ' · ' + t.ver)}</option>`).join('')}</select>
     <div class="msg" id="tpl-txt">${esc(fillTpl(tplId, d))}</div><div class="chips"><button class="btn sm primary" data-act="copy-msg">Copiar mensaje</button>${waLink(c)}${!c.apodo ? '<span class="sub">Cargá "Cómo llamarlo" en el perfil para completar el nombre solo.</span>' : ''}</div></div>`, false)}
 
   ${sec('compras', `Compras<span class="count">${compras.length}</span>`, 'Web y minorista no suman al mínimo',
