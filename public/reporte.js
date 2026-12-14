@@ -35,7 +35,8 @@
         llego: mayorista >= minimo, anterior, diasSin: anterior ? diasEntre(anterior, primera) : null, grupo });
     }
     filas.sort((a, b) => b.total - a.total);
-    const resumen = (nombre, L) => ({ nombre, clientes: L.length, llegaron: L.filter(x => x.llego).length, noLlegaron: L.filter(x => !x.llego).length, total: L.reduce((s, x) => s + x.total, 0) });
+    const resumen = (nombre, L) => ({ nombre, clientes: L.length, llegaron: L.filter(x => x.llego).length, noLlegaron: L.filter(x => !x.llego).length, total: L.reduce((s, x) => s + x.total, 0),
+      nombresSi: L.filter(x => x.llego).map(x => x.nombre), nombresNo: L.filter(x => !x.llego).map(x => x.nombre) });
     const de = g => filas.filter(x => x.grupo === g);
     return {
       desde: ini, hasta: hoy, minimo, filas,
@@ -54,7 +55,8 @@
     const r = calcular(A.clientes, A.hoy, Number(A.cfg.minimo) || 0);
     const XLSX = await A.loadXlsx();
     const tope = 'Llegaron al mínimo (' + A.money(r.minimo) + ')';
-    const res = r.resumen.map(x => ({ Concepto: x.nombre, Clientes: x.clientes, [tope]: x.llegaron, 'No llegaron': x.noLlegaron, 'Monto del mes': x.total }));
+    const res = r.resumen.map(x => ({ Concepto: x.nombre, Clientes: x.clientes, [tope]: x.llegaron, 'No llegaron': x.noLlegaron, 'Monto del mes': x.total,
+      'Llegaron al mínimo: nombres': x.nombresSi.join(', '), 'No llegaron: nombres': x.nombresNo.join(', ') }));
     res.unshift({ Concepto: `Del ${A.fd(r.desde)} al ${A.fd(r.hasta)}` });
     const cli = r.filas.map(x => ({ Cliente: x.nombre, 'Compras en el mes': x.compras, 'Monto del mes': x.total, 'Monto mayorista': x.mayorista,
       'Llegó al mínimo': x.llego ? 'Sí' : 'No', 'Compra anterior': x.anterior ? A.fd(x.anterior) : '', 'Días sin comprar antes': x.diasSin ?? '', Grupo: x.grupo }));
